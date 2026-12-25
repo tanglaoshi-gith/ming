@@ -16,9 +16,11 @@ Free iPhone Home Screen app for an English-speaking learner with some Mandarin. 
 
 ## Resume here
 
+**Design revision implemented.** The Today tab uses a full-width alpine backdrop with separate phone and desktop images, a floating tab bar and four glass practice icons. The three locally bundled WebP assets total about 328 KB. Study views and settings follow the chosen appearance. The mark and install icon were updated. Reduced-motion preferences are respected. Course, scheduler, IndexedDB and profile formats are unchanged. Reviewed 320px and 390px mobile layouts and desktop screenshots, including dark mode and both sides of flashcards. All five engine and eight local browser tests passed. Next, verify this version on Pages.
+
 Node 24 and npm 12. Git remote is tanglaoshi-gith/ming on GitHub, main branch. Dependencies installed and locked. MDBG CC-CEDICT snapshot in content/cedict.gz (2026-12-25, CC BY-SA 4.0). Original sources in content/ validated by node scripts/prepare.mjs. Generated content and local stroke data are ignored by Git and regenerated on build. src/model.ts contains the scheduler and daily planner. src/store.ts handles local storage and imports.
 
-**Published** [Ming](https://tanglaoshi-gith.github.io/ming/) from bb337e5 via GitHub Pages. The workflow at .github/workflows/pages.yml rebuilds and publishes on main. The source and study content are public. Keep personal backups out of Git. The README includes iPhone setup, the QR code and local build instructions.
+**Published** [Ming](https://tanglaoshi-gith.github.io/ming/) via GitHub Pages. The initial design is preserved at bb337e5. The workflow at .github/workflows/pages.yml rebuilds and publishes on main. The source and study content are public. Keep personal backups out of Git. The README includes iPhone setup, the QR code and local build instructions.
 
 **Verified** on 2026-12-25
 

@@ -448,46 +448,52 @@ export function Settings() {
   }
   return (
     <Sheet title="Settings">
-      <div className="stack">
-        <label>
-          Daily goal
-          <select value={s.goal} onChange={(e) => save({ goal: +e.target.value, daily: undefined })}>
-            {[5, 10, 15, 20, 30].map((n) => (
-              <option value={n} key={n}>
-                {n} minutes
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Weekly goal
-          <select value={s.weekGoal} onChange={(e) => save({ weekGoal: +e.target.value })}>
-            {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-              <option value={n} key={n}>
-                {n} days
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Appearance
-          <select value={s.theme} onChange={(e) => save({ theme: e.target.value as typeof s.theme })}>
-            <option value="auto">Follow device</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
-        {(['tones', 'pinyin'] as const).map((k) => (
-          <label key={k} className="between">
-            {k === 'tones' ? 'Colour pinyin by tone' : 'Show pinyin hints'}
-            <input type="checkbox" checked={s[k]} onChange={() => save({ [k]: !s[k] })} />
+      <div className="stack settings">
+        <h3>Study routine</h3>
+        <div className="preferences">
+          <label>
+            Daily goal
+            <select value={s.goal} onChange={(e) => save({ goal: +e.target.value, daily: undefined })}>
+              {[5, 10, 15, 20, 30].map((n) => (
+                <option value={n} key={n}>
+                  {n} minutes
+                </option>
+              ))}
+            </select>
           </label>
-        ))}
-        <Row
-          title="Starting level"
-          sub={'Lesson ' + (s.start + 1)}
-          onClick={() => open({ type: 'level' })}
-        />
+          <label>
+            Weekly goal
+            <select value={s.weekGoal} onChange={(e) => save({ weekGoal: +e.target.value })}>
+              {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                <option value={n} key={n}>
+                  {n} days
+                </option>
+              ))}
+            </select>
+          </label>
+          <Row
+            title="Starting level"
+            sub={'Lesson ' + (s.start + 1)}
+            onClick={() => open({ type: 'level' })}
+          />
+        </div>
+        <h3>Display</h3>
+        <div className="preferences">
+          <label>
+            Appearance
+            <select value={s.theme} onChange={(e) => save({ theme: e.target.value as typeof s.theme })}>
+              <option value="auto">Follow device</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+          {(['tones', 'pinyin'] as const).map((k) => (
+            <label key={k} className="between">
+              {k === 'tones' ? 'Colour pinyin by tone' : 'Show pinyin hints'}
+              <input type="checkbox" checked={s[k]} onChange={() => save({ [k]: !s[k] })} />
+            </label>
+          ))}
+        </div>
         <h3>Audio help</h3>
         <div className="between">
           <p>{voice ? 'Local Mandarin voice ready' : 'Local Mainland Mandarin voice unavailable'}</p>

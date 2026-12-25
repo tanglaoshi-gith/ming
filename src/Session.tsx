@@ -202,7 +202,7 @@ function Exercise({
   }, [timed, seconds, result])
   const test = (ok: boolean) => mark(ok ? 3 : 1)
   return (
-    <div className="exercise stack" ref={wrap}>
+    <div className={'exercise stack exercise-' + kind} ref={wrap}>
       <div className="eyebrow justify-center">
         {title}
         {timed && ' · ' + seconds + 's'}
@@ -425,7 +425,7 @@ export function Session({ initial }: { initial: Run }) {
               {r.index + 1} / {r.tasks.length}
             </small>
           </div>
-          <progress value={r.index} max={r.tasks.length} />
+          <progress aria-label="Session position" value={r.index + 1} max={r.tasks.length} />
           <Exercise key={r.index} t={t} advance={advance} timed={!!r.timed} placement={!!r.placement} />
         </>
       ) : (

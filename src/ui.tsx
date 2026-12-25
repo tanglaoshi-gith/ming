@@ -109,6 +109,7 @@ export function Sheet({
   useEffect(() => {
     const el = ref.current!
     el.showModal()
+    el.querySelector<HTMLElement>('.bar h2')?.focus({ preventScroll: true })
     return () => {
       el.close()
       window.speechSynthesis?.cancel()
@@ -129,7 +130,7 @@ export function Sheet({
     >
       <div className="sheetbody">
         <div className="bar">
-          <h2>{title}</h2>
+          <h2 tabIndex={-1}>{title}</h2>
           <button className="round" aria-label="Close" onClick={back}>
             <X size={21} />
           </button>

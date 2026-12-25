@@ -20,7 +20,7 @@ import {
   Waves,
   type LucideIcon,
 } from 'lucide-react'
-import { quick } from './Home'
+import { Shortcuts } from './Home'
 import {
   add,
   dialogues,
@@ -290,16 +290,7 @@ export function Practice() {
       <div className="pagehead">
         <h1>Practice</h1>
       </div>
-      <div className="quick">
-        {quick.map(([name, Icon, color, mode]) => (
-          <button key={name} className="card" onClick={() => start(mode, name)}>
-            <span className={'tile ' + color}>
-              <Icon />
-            </span>
-            {name}
-          </button>
-        ))}
-      </div>
+      <Shortcuts start={start}/>
       <div className="twocol">
         <div>
           <Section title="For you" />

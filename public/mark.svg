@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-<rect width="64" height="64" rx="18" fill="#215740"/>
-<circle cx="40" cy="21" r="7" fill="#ffce76"/>
-<path d="M10 40Q22 21 34 36T55 35M14 48Q24 35 34 44T51 46" stroke="#f6f7e9" stroke-width="4.7" stroke-linecap="round"/>
+<defs>
+<linearGradient id="sky" x1="0" x2=".28" y1="0" y2="1"><stop stop-color="#132640"/><stop offset=".43" stop-color="#847993"/><stop offset=".53" stop-color="#f8a591"/><stop offset=".56" stop-color="#394b67"/><stop offset="1" stop-color="#091121"/></linearGradient>
+</defs>
+<rect width="64" height="64" rx="18" fill="url(#sky)"/>
+<path d="M0 33 12 30 18 32 26 29 32 34 44 26 50 31 54 29 64 35v29H0Z" fill="#13243a" opacity=".8"/>
+<path d="M12 44 25 20l7 13 7-13 13 24M24 44l8-11 7 11" stroke="white" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

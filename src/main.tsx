@@ -135,54 +135,82 @@ function App() {
     function apply() {
       document.documentElement.dataset.theme =
         s.theme === 'auto' ? (media.matches ? 'dark' : 'light') : s.theme
+      document
+        .querySelector('meta[name=theme-color]')
+        ?.setAttribute(
+          'content',
+          tab === 'Today'
+            ? '#162339'
+            : document.documentElement.dataset.theme === 'dark'
+              ? '#1e2a41'
+              : '#e9edf6',
+        )
     }
     apply()
     media.addEventListener('change', apply)
     return () => media.removeEventListener('change', apply)
-  }, [s.theme])
+  }, [s.theme, tab])
   return (
     <Navigation.Provider value={{ open, back, go, offline }}>
-      <header>
-        <div className="top">
-          <button className="brand" onClick={() => go('Today')}>
-            <img src="./mark.svg" alt="" />
-            Ming
-          </button>
-          <nav aria-label="Main">
-            {tabs.map(([name, Icon]) => (
+      <div className={tab === 'Today' ? 'app landing' : 'app inside'}>
+        <div className="scenery" aria-hidden="true" />
+        <header>
+          <div className="top">
+            <button className="brand" onClick={() => go('Today')}>
+              <svg viewBox="0 0 46 36" aria-hidden="true" fill="none">
+                <path
+                  d="M3 30 16 6l7 13L30 6l13 24M15 30l8-11 7 11"
+                  stroke="currentColor"
+                  strokeWidth="4.3"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              </svg>
+              Ming
+            </button>
+            <nav aria-label="Main">
+              <span
+                className="nav-indicator"
+                aria-hidden="true"
+                style={{
+                  transform: 'translateX(' + tabs.findIndex(([name]) => tab === name) * 100 + '%)',
+                }}
+              />
+              {tabs.map(([name, Icon]) => (
+                <button
+                  key={name}
+                  onClick={() => go(name)}
+                  aria-current={tab === name ? 'page' : undefined}
+                >
+                  <Icon size={20} />
+                  {name}
+                </button>
+              ))}
+            </nav>
+            <div className="tools">
               <button
-                key={name}
-                onClick={() => go(name)}
-                aria-current={tab === name ? 'page' : undefined}
+                className="streak"
+                aria-label={streak(s) + ' day streak'}
+                onClick={() => go('Progress')}
               >
-                <Icon size={20} />
-                {name}
+                <Flame size={19} />
+                {streak(s)}
+                <span>day{streak(s) !== 1 ? 's' : ''}</span>
               </button>
-            ))}
-          </nav>
-          <div className="tools">
-            <button
-              className="streak"
-              aria-label={streak(s) + ' day streak'}
-              onClick={() => go('Progress')}
-            >
-              <Flame size={20} />
-              {streak(s)}
-              <span>day{streak(s) !== 1 ? 's' : ''}</span>
-            </button>
-            <button
-              className="round clear"
-              aria-label="Settings"
-              onClick={() => open({ type: 'settings' })}
-            >
-              <Gear size={22} />
-            </button>
+              <button
+                className="round clear"
+                aria-label="Settings"
+                onClick={() => open({ type: 'settings' })}
+              >
+                <Gear size={20} />
+              </button>
+            </div>
           </div>
-        </div>
-      </header>
-      <main>
-        <Current />
-      </main>
+        </header>
+        <main key={tab} className={'page-' + tab.toLowerCase()}>
+          <Current />
+        </main>
+      </div>
       {pages.map((p, i) => (
         <Overlay key={i} page={p} />
       ))}

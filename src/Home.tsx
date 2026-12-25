@@ -1,19 +1,15 @@
 import { useState } from 'react'
 import {
   ArrowRight,
-  AudioLines,
   BookOpen,
   Bookmark,
-  CalendarDays,
   Check,
   ChevronRight,
   Clock3,
   Compass,
-  Headphones,
   Layers3,
-  PenLine,
+  Play,
   SlidersHorizontal,
-  Sparkles,
   Target,
 } from 'lucide-react'
 import {
@@ -107,20 +103,31 @@ function DailyGoal() {
         <h2>Daily goal</h2>
         <ChevronRight size={19} />
       </div>
-      <div className="flex items-center gap-5">
-        <div
-          className="ring"
-          style={{ background: 'conic-gradient(var(--green) ' + pct + '%, var(--track) 0)' }}
-        >
-          <div>
-            <Target size={31} />
-          </div>
+      <div className="goal-line">
+        <div className="gauge">
+          <svg viewBox="0 0 72 72" aria-hidden="true">
+            <defs>
+              <linearGradient id="minutes">
+                <stop stopColor="#92ceff" />
+                <stop offset="1" stopColor="#dad0ff" />
+              </linearGradient>
+            </defs>
+            <circle cx="36" cy="36" r="31" stroke="#ffffff24" />
+            <circle
+              cx="36"
+              cy="36"
+              r="31"
+              stroke="url(#minutes)"
+              pathLength="100"
+              strokeDasharray={pct + ' 100'}
+              strokeLinecap="round"
+            />
+          </svg>
+          <span>{pct}%</span>
         </div>
-        <div>
-          <div className="minutes">
-            {Math.floor(day.seconds / 60)} <span>/ {s.goal} min</span>
-          </div>
-          <p>{pct === 100 ? 'Goal reached!' : pct + '% complete'}</p>
+        <div className="minutes">
+          {Math.floor(day.seconds / 60)} <span>/ {s.goal} min</span>
+          <small>{pct === 100 ? 'Goal reached' : 'Studied today'}</small>
         </div>
       </div>
       <Week s={s} />
@@ -134,7 +141,7 @@ function DailyWord() {
     (w) => w.z.length >= 2 && lessons.some((l) => l.ids.includes(w.z) && l.z.includes(w.z)),
   )
   const w = exampleWords[Math.floor(Date.parse(today()) / 86400000) % exampleWords.length]
-  const line = lessons.find((l) => l.z.includes(w.z))!
+  const line = lessons[w.lesson]
   const saved = s.saved.includes(w.z)
   return (
     <div className="card wordday">
@@ -165,12 +172,25 @@ function DailyWord() {
     </div>
   )
 }
-export const quick = [
-  ['Flashcards', Layers3, 'sage', 'flash'],
-  ['Listening', Headphones, 'blue', 'listen'],
-  ['Speaking', AudioLines, 'peach', 'speak'],
-  ['Writing', PenLine, 'lilac', 'write'],
+const shortcuts = [
+  ['Flashcards', 'flash'],
+  ['Listening', 'listen'],
+  ['Speaking', 'speak'],
+  ['Writing', 'write'],
 ] as const
+export function Shortcuts({ start }: { start: (mode: Mode, title: string) => void }) {
+  return (
+    <div className="quick">
+      {shortcuts.map(([name, mode]) => (
+        <button key={mode} className={'shortcut ' + mode} onClick={() => start(mode, name)}>
+          <span className="object" aria-hidden="true" />
+          <span>{name}</span>
+          <ChevronRight size={17} aria-hidden="true" />
+        </button>
+      ))}
+    </div>
+  )
+}
 export function Home() {
   const s = useProfile(),
     { open, go } = useNav(),
@@ -190,78 +210,63 @@ export function Home() {
     })
   return (
     <>
-      <div className="pagehead">
-        <h1>Today</h1>
-        <span className="date">
-          <CalendarDays size={17} />
-          {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-        </span>
-      </div>
-      <div className="homegrid">
-        <div className="leftcol">
-          <article className="hero">
-            <div className="eyebrow">
-              <Sparkles size={16} /> {resume ? 'In progress' : 'Personalized for you'}
-            </div>
-            <h2>Daily practice</h2>
-            <div className="meta">
-              <Clock3 size={17} /> {s.goal} min <span className="dot" /> 4 skills
-            </div>
-            <Start onClick={() => open({ type: 'session', run: dailyPlan(s) })}>
-              {resume ? 'Resume session' : 'Start session'}
-            </Start>
-          </article>
-          <div>
-            <Section title="Quick practice" action="View all" onClick={() => go('Practice')} />
-            <div className="quick">
-              {quick.map(([name, Icon, color, mode]) => (
-                <button
-                  className={'card ' + color}
-                  key={name}
-                  onClick={() => (mode === 'write' ? open({ type: 'writing' }) : start(mode, name))}
-                >
-                  <span className={'tile ' + color}>
-                    <Icon />
-                  </span>
-                  {name}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <Section title="Your learning" action="All lessons" onClick={() => go('Learn')} />
-            <div className="card rows">
-              {!s.placement && (
-                <Row
-                  title="Find your level"
-                  sub="Take a short check or choose a starting lesson"
-                  icon={Compass}
-                  color="peach"
-                  onClick={() => open({ type: 'level' })}
-                />
-              )}
-              <Row
-                title={lesson.title}
-                sub={'Lesson ' + (n + 1) + ' · ' + lesson.ids.length + ' words'}
-                icon={BookOpen}
-                onClick={() => open({ type: 'lesson', n })}
-              />
-              {reviews.length > 0 && (
-                <Row
-                  title="Review queue"
-                  sub={reviews.length + ' cards ready'}
-                  icon={Layers3}
-                  color="blue"
-                  onClick={() => open({ type: 'session', run: run('Review', reviews) })}
-                />
-              )}
-            </div>
-          </div>
+      <section className="hero">
+        <div className="dateline">
+          <h1>Today</h1>
+          <time dateTime={today()}>
+            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+          </time>
         </div>
-        <aside>
-          <DailyGoal />
-          <DailyWord />
-        </aside>
+        <h2>Daily practice</h2>
+        <div className="meta">
+          <Clock3 size={17} />
+          {s.goal} min
+          <i />
+          <Layers3 size={18} />4 skills
+        </div>
+        <button className="launch" onClick={() => open({ type: 'session', run: dailyPlan(s) })}>
+          <Play size={16} fill="currentColor" />
+          {resume ? 'Resume session' : 'Start session'}
+        </button>
+      </section>
+      <section className="practice-deck">
+        <Section title="Quick practice" action="View all" onClick={() => go('Practice')} />
+        <Shortcuts
+          start={(mode, name) => (mode === 'write' ? open({ type: 'writing' }) : start(mode, name))}
+        />
+      </section>
+      <div className="homegrid">
+        <section className="card learncard">
+          <Section title="Your learning" action="All lessons" onClick={() => go('Learn')} />
+          <div className="rows">
+            {!s.placement && (
+              <Row
+                title="Find your level"
+                sub="Take a short placement test"
+                icon={Compass}
+                color="peach"
+                onClick={() => open({ type: 'level' })}
+              />
+            )}
+            <Row
+              title={lesson.title}
+              sub={'Lesson ' + (n + 1) + ' · ' + lesson.ids.length + ' words'}
+              icon={BookOpen}
+              onClick={() => open({ type: 'lesson', n })}
+            />
+            {reviews.length > 0 && (
+              <Row
+                title="Review queue"
+                sub={reviews.length + ' cards ready'}
+                icon={Layers3}
+                color="blue"
+                onClick={() => open({ type: 'session', run: run('Review', reviews) })}
+              />
+            )}
+          </div>
+        </section>
+        <DailyGoal />
+        <DailyWord />
       </div>
     </>
   )
@@ -342,7 +347,7 @@ export function Progress() {
                 )
               })}
             </div>
-            <small>Pale green marks activity. Dark green marks a completed goal.</small>
+            <small>Lighter shades mark activity. Filled circles mark completed goals.</small>
           </div>
           <div className="card stack">
             <h2>Milestones</h2>
