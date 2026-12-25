@@ -16,9 +16,9 @@ Free iPhone Home Screen app for an English-speaking learner with some Mandarin. 
 
 ## Resume here
 
-**Design revision eaf6971 is live.** The Today tab uses a full-width alpine backdrop with separate phone and desktop images, a floating tab bar and four glass practice icons. The three locally bundled WebP assets total about 328 KB. Study views and settings follow the chosen appearance. The mark and install icon were updated. Reduced-motion preferences are respected. Course, scheduler, IndexedDB and profile formats are unchanged. Reviewed 320px and 390px mobile layouts and desktop screenshots, including dark mode and both sides of flashcards.
+**Minimal interface revision built.** Today pairs muted alpine artwork with bundled Newsreader headings, a single session action, text tabs and four labelled, monochrome SVG shortcuts. The flame counter and glossy shortcut sheet are gone. Streaks remain in Progress. Setup help and credits expand in Settings. Copy was shortened across all tabs and study sheets. The course, review engine, storage format, URL and free hosting are unchanged. The previous alpine release was eaf6971.
 
-GitHub Pages run 51793234951 succeeded. All five logic tests and eight local browser tests passed. All eight live browser tests also passed, including decoding the new images offline. Updated the local site ZIP. Existing installations may need a second launch while online to display the new design. Keep the existing installation and storage. The next verification is the physical iPhone check below.
+**Ready for release.** All five logic tests and ten local browser checks passed. Check GitHub Pages after pushing main and run the live suite. The local site ZIP was rebuilt and verified. Installed copies may need a second launch while online. Keep the existing installation and storage.
 
 Node 24 and npm 12. Git remote is tanglaoshi-gith/ming on GitHub, main branch. Dependencies installed and locked. MDBG CC-CEDICT snapshot in content/cedict.gz (2026-12-25, CC BY-SA 4.0). Original sources in content/ validated by node scripts/prepare.mjs. Generated content and local stroke data are ignored by Git and regenerated on build. src/model.ts contains the scheduler and daily planner. src/store.ts handles local storage and imports.
 
@@ -28,7 +28,9 @@ Node 24 and npm 12. Git remote is tanglaoshi-gith/ming on GitHub, main branch. D
 
 - npm test passed all five tests for course integrity, scheduling, placement, search, backup and persistence. 236 additional translated sentences and 60 correction examples are included. The build verifies example coverage for all 1,020 words and stroke data for all 866 course characters.
 - npm run build and the stricter TypeScript unused-symbol check passed. The local Ming-iPhone.zip contains only the built site, is excluded from Git, and must be rebuilt from dist if the app changes.
-- npm run test:browser passed all eight checks locally and again against the live URL, with Chrome and Playwright WebKit in an iPhone-sized viewport. Includes 320–1360px widths, dark mode, placement, offline reload and resume, offline dictionary, a drawn stroke, short session, backup restore, stories, lessons, branching dialogues and custom cards. In PowerShell, set `$env:MING_LIVE='1'` for live tests. Omit it for a local preview.
+- npm run test:browser covers Chrome and Playwright WebKit in an iPhone-sized viewport. Includes text labels, expandable help, offline scenery and fonts, 320–1360px widths, dark mode, placement, offline reload and resume, offline dictionary, a drawn stroke, short session, backup restore, stories, lessons, branching dialogues and custom cards. In PowerShell, set `$env:MING_LIVE='1'` for live tests. Omit it for a local preview.
+- Reviewed light and dark screenshots at phone and desktop sizes. The first flashcard's Mandarin word kept its position when the translation appeared at widths of 320px, 390px and 1280px.
+- Session.tsx waits for the local write before showing the next question. The completion count, answer and resume position are written together. Immediate offline reload and resume passed three consecutive runs per browser after this change.
 - Fixed backup validation for FSRS computed fields and service worker cache matching with different Origin headers.
 
 **Next checks**

@@ -11,9 +11,9 @@ export function Mistakes() {
       <div className="stack">
         {tasks.length ? (
           <>
-            <p>Answer a question correctly to remove it from this list.</p>
+            <p>Correct answers leave this list.</p>
             <Start onClick={() => open({ type: 'session', run: run('Revisit mistakes', tasks) })}>
-              Review {tasks.length} mistakes
+              Review {tasks.length} {tasks.length === 1 ? 'mistake' : 'mistakes'}
             </Start>
             {tasks.map((t, i) => (
               <Row
@@ -25,7 +25,7 @@ export function Mistakes() {
             ))}
           </>
         ) : (
-          <p>Nothing to revisit yet. Missed questions will appear here.</p>
+          <p>No mistakes to review.</p>
         )}
       </div>
     </Sheet>
@@ -58,7 +58,7 @@ export function Match() {
       finish([...done, z])
       if (done.length === 4) activity(0, true)
     }
-    tell(ok ? 'Correct!' : 'Try again · ' + selected + ' means ' + wordFor(s, selected).en)
+    tell(ok ? 'Correct' : 'Try again · ' + selected + ' means ' + wordFor(s, selected).en)
     pick('')
   }
   return (
@@ -145,12 +145,7 @@ export function Sounds() {
   return (
     <Sheet title="Sound lab">
       <div className="stack">
-        {!voice && (
-          <p>
-            No local voice detected. Enable a Mainland Mandarin voice on your device. You can still study
-            the chart.
-          </p>
-        )}
+        {!voice && <p>For audio, set up a Mandarin voice in Settings.</p>}
         <h3>Four tones and a neutral tone</h3>
         <div className="chips">
           {['妈 mā', '麻 má', '马 mǎ', '骂 mà', '吗 ma'].map((x) => (

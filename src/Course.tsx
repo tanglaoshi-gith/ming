@@ -1,25 +1,5 @@
 import { useState } from 'react'
-import {
-  BookOpen,
-  Bookmark,
-  CheckCircle2,
-  ChevronRight,
-  ClipboardCheck,
-  Compass,
-  Headphones,
-  Hourglass,
-  Keyboard,
-  Layers,
-  MessagesSquare,
-  NotebookPen,
-  Pencil,
-  Shuffle,
-  SpellCheck,
-  TextCursorInput,
-  Volume2,
-  Waves,
-  type LucideIcon,
-} from 'lucide-react'
+import { Bookmark, CheckCircle2, ChevronRight } from 'lucide-react'
 import { Shortcuts } from './Home'
 import {
   add,
@@ -56,7 +36,6 @@ export function Learn() {
       <div className="pagehead">
         <h1>Learn</h1>
         <button className="link" onClick={() => open({ type: 'level' })}>
-          <Compass size={18} />
           Level check
         </button>
       </div>
@@ -81,8 +60,12 @@ export function Learn() {
                     key={i}
                     onClick={() => open({ type: 'lesson', n: i })}
                   >
-                    <span className="tile sage">
-                      {s.completed.includes(i) ? <CheckCircle2 /> : i + 1}
+                    <span className="lesson-number">
+                      {s.completed.includes(i) ? (
+                        <CheckCircle2 size={20} aria-label="Completed" />
+                      ) : (
+                        i + 1
+                      )}
                     </span>
                     <span className="grow">
                       <strong>{tab ? l.grammar : l.title}</strong>
@@ -107,17 +90,14 @@ export function ReadingList({ dialoguesTab: d }: { dialoguesTab: boolean }) {
   const a = d ? dialogues : stories
   return (
     <>
-      <p className="my-5">
-        {d
-          ? 'Choose a reply and practise speaking both sides of a conversation.'
-          : 'Read at your own pace. Tap words for definitions and finish with a question.'}
-      </p>
-      <div className="card rows">
+      <div className="card rows mt-5">
         {a.map((l, i) => (
           <Row
             key={i}
             title={l.title}
-            icon={(d ? s.spoken : s.read).includes(i) ? CheckCircle2 : d ? MessagesSquare : BookOpen}
+            aside={
+              (d ? s.spoken : s.read).includes(i) ? <CheckCircle2 aria-label="Completed" /> : undefined
+            }
             sub={levels[Math.floor((i * 6) / a.length)]}
             onClick={() =>
               d
@@ -245,20 +225,20 @@ export function Dialogue({ n }: { n: number }) {
   )
 }
 
-const drills: [string, LucideIcon, Mode | string, string][] = [
-  ['Mixed practice', Shuffle, 'mix', 'A little of everything'],
-  ['Timed challenge', Hourglass, 'timed', '12 seconds per word'],
-  ['Matching pairs', Layers, 'match', 'Connect five words to their meanings'],
-  ['Translate', BookOpen, 'translate', 'English to Chinese'],
-  ['Dictation', Headphones, 'dictate', 'Type what you hear'],
-  ['Pinyin typing', Keyboard, 'pinyin', 'Build a pronunciation from memory'],
-  ['Tone pairs', Waves, 'tones', 'Identify two tones'],
-  ['Pinyin chart', Volume2, 'sound', 'Sounds, tone changes and contrasts'],
-  ['Build sentences', TextCursorInput, 'order', 'Arrange words in order'],
-  ['Fill the blank', Pencil, 'blank', 'Find the missing word'],
-  ['Error correction', SpellCheck, 'correct', 'Spot the well-formed sentence'],
-  ['Custom quiz', ClipboardCheck, 'custom', 'Pick a topic, list or skill'],
-]
+const drills = [
+  ['Mixed practice', 'mix'],
+  ['Timed challenge', 'timed', '12 sec per word'],
+  ['Matching pairs', 'match'],
+  ['Translate', 'translate', 'English to Chinese'],
+  ['Custom quiz', 'custom'],
+  ['Dictation', 'dictate'],
+  ['Pinyin typing', 'pinyin'],
+  ['Tone pairs', 'tones'],
+  ['Pinyin chart', 'sound'],
+  ['Build sentences', 'order'],
+  ['Fill the blank', 'blank'],
+  ['Error correction', 'correct'],
+] as const
 const mix: Mode[] = ['meaning', 'translate', 'listen', 'pinyin', 'order', 'blank', 'speak']
 export function practiceTasks(pool: string[], kind: string, n: number, count: number) {
   const a = shuffle(pool)
@@ -290,44 +270,33 @@ export function Practice() {
       <div className="pagehead">
         <h1>Practice</h1>
       </div>
-      <Shortcuts start={start}/>
+      <Shortcuts start={start} />
       <div className="twocol">
         <div>
-          <Section title="For you" />
+          <Section title="Review & quizzes" />
           <div className="card rows">
+            {d.length > 0 && (
+              <Row
+                title="Spaced review"
+                sub={d.length + ' due'}
+                onClick={() => open({ type: 'session', run: run('Review', d) })}
+              />
+            )}
             <Row
-              icon={Layers}
-              title="Spaced review"
-              sub={d.length ? d.length + ' due' : 'All caught up · Practise flashcards'}
-              onClick={() =>
-                d.length
-                  ? open({ type: 'session', run: run('Review', d) })
-                  : start('flash', 'Flashcards')
-              }
-            />
-            <Row
-              icon={NotebookPen}
               title="Mistake notebook"
-              sub={errors + ' to revisit'}
+              sub={errors ? errors + ' to revisit' : undefined}
               onClick={() => open({ type: 'mistakes' })}
             />
-            {drills.slice(0, 4).map(([name, Icon, k, sub]) => (
-              <Row key={name} title={name} icon={Icon} sub={sub} onClick={() => start(k, name)} />
+            {drills.slice(0, 5).map(([name, k, sub]) => (
+              <Row key={k} title={name} sub={sub} onClick={() => start(k, name)} />
             ))}
           </div>
         </div>
         <div>
           <Section title="Skill drills" />
           <div className="card rows">
-            {drills.slice(4).map(([name, Icon, k, sub]) => (
-              <Row
-                key={name}
-                title={name}
-                icon={Icon}
-                sub={sub}
-                color="blue"
-                onClick={() => start(k, name)}
-              />
+            {drills.slice(5).map(([name, k]) => (
+              <Row key={k} title={name} onClick={() => start(k, name)} />
             ))}
           </div>
         </div>
@@ -404,10 +373,10 @@ export function Custom() {
               })
             }
           >
-            Start {Math.min(pool.length, size)} questions
+            Start quiz · {Math.min(pool.length, size)}
           </Start>
         ) : (
-          <p>Add some words to this collection first.</p>
+          <p>Add words to this list first.</p>
         )}
       </div>
     </Sheet>

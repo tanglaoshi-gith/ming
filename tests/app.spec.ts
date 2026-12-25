@@ -13,7 +13,9 @@ test('responsive tabs, themes, placement', async ({ page }) => {
     await page.setViewportSize({ width, height: 820 })
     for (const name of ['Learn', 'Practice', 'Progress', 'Library', 'Today']) {
       await click(page, name)
-      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+      await expect(
+        page.getByRole('heading', { name: name === 'Today' ? 'Daily practice' : name, exact: true }),
+      ).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     }
   }
@@ -29,36 +31,60 @@ test('responsive tabs, themes, placement', async ({ page }) => {
   await click(page, 'Use this starting point')
   await expect(page.getByText('A day at home')).toBeVisible()
 })
+test('text navigation, practice labels and optional help', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const tabs = ['Today', 'Learn', 'Practice', 'Library', 'Progress']
+  await expect(page.getByRole('navigation').getByRole('button')).toHaveText(tabs)
+  await expect(
+    page.getByRole('button', { name: 'Start session', exact: true }),
+  ).toHaveAccessibleDescription('15 min')
+  await click(page, 'Settings')
+  const help = page.locator('details').filter({ hasText: 'Audio help' })
+  await expect(help.locator('p')).toBeHidden()
+  await help.locator('summary').click()
+  await expect(help.locator('p')).toBeVisible()
+  await click(page, 'Close')
+  await click(page, 'Practice')
+  const quick = page.getByRole('group', { name: 'Practice' })
+  await expect(quick.getByRole('button')).toHaveText(['Flashcards', 'Listening', 'Speaking', 'Writing'])
+  for (const mode of ['Listening', 'Speaking', 'Flashcards']) {
+    await click(page, mode)
+    await expect(page.getByRole('dialog', { name: mode })).toBeVisible()
+    await click(page, 'Close')
+  }
+})
 test('offline start, session resume, dictionary and writing assets', async ({ page, context }) => {
   await click(page, 'Settings')
-  await expect(page.getByText(/Ready offline/)).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole('status')).toHaveText('Ready offline', { timeout: 15000 })
   await click(page, 'Close')
   await click(page, 'Start session')
   await click(page, 'Show answer')
   await click(page, 'Good')
-  await expect(page.getByText(/^2 \/ /)).toBeVisible()
+  await expect(page.getByRole('dialog').getByText(/^2 \/ /)).toBeVisible()
   await context.setOffline(true)
   await page.reload()
-  await expect(page.locator('.shortcut .object')).toHaveCount(4)
-  // Verify that the displayed layout, including its responsive artwork, survives disconnection.
-  const expectedArt = page.viewportSize()!.width <= 670 ? 'alpine' : 'summit'
-  for (const [selector, name] of [
-    ['.scenery', expectedArt],
-    ['.object', 'modes'],
-  ]) {
-    const url = await page
-      .locator(selector)
-      .first()
-      .evaluate((el) => getComputedStyle(el).backgroundImage.match(/url\(["']?([^)"']+)/)?.[1])
-    expect(url).toContain(name)
-    await page.evaluate(async (src) => {
-      const image = new Image()
-      image.src = src!
-      await image.decode()
-    }, url)
+  await expect(page.locator('.shortcut')).toHaveText(['Flashcards', 'Listening', 'Speaking', 'Writing'])
+  for (const name of ['Flashcards', 'Listening', 'Speaking', 'Writing']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
   }
+  // Confirm that both the scenery and the title font are available offline.
+  const expectedArt = page.viewportSize()!.width <= 670 ? 'alpine' : 'summit'
+  const url = await page
+    .locator('.scenery')
+    .evaluate((el) => getComputedStyle(el).backgroundImage.match(/url\(["']?([^)"']+)/)?.[1])
+  expect(url).toContain(expectedArt)
+  const fonts = await page.evaluate(async (src) => {
+    const image = new Image()
+    image.src = src!
+    await image.decode()
+    return (await document.fonts.load('400 50px "Newsreader Variable"', 'Daily practice')).length
+  }, url)
+  expect(fonts).toBeGreaterThan(0)
+  await expect(
+    page.getByRole('button', { name: 'Resume session', exact: true }),
+  ).toHaveAccessibleDescription(/^2 \/ /)
   await click(page, 'Resume session')
-  await expect(page.getByText(/^2 \/ /)).toBeVisible()
+  await expect(page.getByRole('dialog').getByText(/^2 \/ /)).toBeVisible()
   await click(page, 'Close')
   await click(page, 'Library')
   await page.getByLabel('Search dictionary').fill('海豚')
@@ -85,7 +111,7 @@ test('offline start, session resume, dictionary and writing assets', async ({ pa
 })
 test('complete short daily plan, save and restore history', async ({ page }) => {
   await click(page, 'Settings')
-  await page.getByLabel('Daily goal').selectOption('5')
+  await page.getByRole('combobox', { name: 'Daily goal', exact: true }).selectOption('5')
   await click(page, 'Close')
   await click(page, 'Start session')
   for (let i = 0; i < 30; i++) {
@@ -97,20 +123,25 @@ test('complete short daily plan, save and restore history', async ({ page }) => 
       .first()
     await b.waitFor()
     const label = await b.innerText()
+    const position = dialog.getByRole('progressbar', { name: 'Session position' })
+    const advances = ['Good', 'Got it', 'Skip for now', 'Continue'].includes(label)
+    const current = advances ? await position.getAttribute('value') : null
     await b.click()
     if (label === 'Back to Today') break
+    // Wait for the saved answer to advance the question before choosing another action.
+    if (current) await expect(dialog.locator('progress[value="' + current + '"]')).toHaveCount(0)
   }
   await expect(page.locator('dialog')).toHaveCount(0)
   await click(page, 'Settings')
   const saved = page.waitForEvent('download')
   await click(page, 'Export backup')
   const f = await (await saved).path()
-  await page.getByLabel('Daily goal').selectOption('30')
+  await page.getByRole('combobox', { name: 'Daily goal', exact: true }).selectOption('30')
   page.once('dialog', (d) => d.accept())
   await page.locator('input[type=file]').setInputFiles(f)
   await expect(page.locator('dialog')).toHaveCount(0)
   await click(page, 'Settings')
-  await expect(page.getByLabel('Daily goal')).toHaveValue('5')
+  await expect(page.getByRole('combobox', { name: 'Daily goal', exact: true })).toHaveValue('5')
 })
 test('lessons, stories, dialogue and custom cards', async ({ page }) => {
   await click(page, 'Learn')

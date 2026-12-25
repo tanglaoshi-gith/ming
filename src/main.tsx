@@ -1,17 +1,9 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import {
-  BookOpen,
-  ChartNoAxesColumn,
-  Flame,
-  House,
-  LibraryBig,
-  Settings as Gear,
-  Shapes,
-} from 'lucide-react'
+import { Settings as Gear } from 'lucide-react'
+import '@fontsource-variable/newsreader/standard.css'
 import '@fontsource-variable/dm-sans'
 import './styles.css'
-import { streak } from './model'
 import { activity, initialize, useProfile } from './store'
 import { Navigation, type Tab, type Page } from './ui'
 import { Home, Progress, Level } from './Home'
@@ -50,11 +42,11 @@ function Overlay({ page: p }: { page: Page }) {
   }
 }
 const tabs = [
-  ['Today', House, Home],
-  ['Learn', BookOpen, Learn],
-  ['Practice', Shapes, Practice],
-  ['Library', LibraryBig, Library],
-  ['Progress', ChartNoAxesColumn, Progress],
+  ['Today', Home],
+  ['Learn', Learn],
+  ['Practice', Practice],
+  ['Library', Library],
+  ['Progress', Progress],
 ] as const
 function App() {
   const [tab, set] = useState<Tab>('Today'),
@@ -70,7 +62,7 @@ function App() {
       push([])
       window.scrollTo(0, 0)
     }
-  const Current = tabs.find(([t]) => t === tab)![2]
+  const Current = tabs.find(([t]) => t === tab)![1]
   const active = pages.at(-1)?.type
   useEffect(() => {
     if (!['lesson', 'dialogue', 'session', 'match', 'sound', 'writing', 'word'].includes(active ?? ''))
@@ -113,11 +105,7 @@ function App() {
         const worker = (await sw.ready).active
         const channel = new MessageChannel()
         channel.port1.onmessage = (e) =>
-          status(
-            e.data
-              ? 'Ready offline · Course, dictionary and writing data saved.'
-              : 'Incomplete download. Reconnect and reopen Ming.',
-          )
+          status(e.data ? 'Ready offline' : 'Incomplete download. Reconnect and reopen Ming.')
         worker?.postMessage('check', [channel.port2])
       }
       sw.addEventListener('controllerchange', check)
@@ -140,10 +128,10 @@ function App() {
         ?.setAttribute(
           'content',
           tab === 'Today'
-            ? '#162339'
+            ? '#232628'
             : document.documentElement.dataset.theme === 'dark'
-              ? '#1e2a41'
-              : '#e9edf6',
+              ? '#171817'
+              : '#f7f6f2',
         )
     }
     apply()
@@ -161,7 +149,7 @@ function App() {
                 <path
                   d="M3 30 16 6l7 13L30 6l13 24M15 30l8-11 7 11"
                   stroke="currentColor"
-                  strokeWidth="4.3"
+                  strokeWidth="2.6"
                   strokeLinejoin="round"
                   strokeLinecap="round"
                 />
@@ -169,42 +157,23 @@ function App() {
               Ming
             </button>
             <nav aria-label="Main">
-              <span
-                className="nav-indicator"
-                aria-hidden="true"
-                style={{
-                  transform: 'translateX(' + tabs.findIndex(([name]) => tab === name) * 100 + '%)',
-                }}
-              />
-              {tabs.map(([name, Icon]) => (
+              {tabs.map(([name]) => (
                 <button
                   key={name}
                   onClick={() => go(name)}
                   aria-current={tab === name ? 'page' : undefined}
                 >
-                  <Icon size={20} />
                   {name}
                 </button>
               ))}
             </nav>
-            <div className="tools">
-              <button
-                className="streak"
-                aria-label={streak(s) + ' day streak'}
-                onClick={() => go('Progress')}
-              >
-                <Flame size={19} />
-                {streak(s)}
-                <span>day{streak(s) !== 1 ? 's' : ''}</span>
-              </button>
-              <button
-                className="round clear"
-                aria-label="Settings"
-                onClick={() => open({ type: 'settings' })}
-              >
-                <Gear size={20} />
-              </button>
-            </div>
+            <button
+              className="round clear"
+              aria-label="Settings"
+              onClick={() => open({ type: 'settings' })}
+            >
+              <Gear size={22} />
+            </button>
           </div>
         </header>
         <main key={tab} className={'page-' + tab.toLowerCase()}>

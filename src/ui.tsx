@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, ChevronRight, Mic, Square, Volume2, X, type LucideIcon } from 'lucide-react'
+import { ChevronRight, Mic, Square, Volume2, X } from 'lucide-react'
 import { tone, type Run, type Word } from './model'
 import { notify, useProfile } from './store'
 
@@ -19,27 +19,16 @@ export const useNav = () => useContext(Navigation)
 export function Row({
   title,
   sub,
-  icon: Icon,
-  color = 'sage',
   onClick,
   aside,
-  active = false,
 }: {
   title: string
   sub?: ReactNode
-  icon?: LucideIcon
-  color?: string
   onClick: () => void
   aside?: ReactNode
-  active?: boolean
 }) {
   return (
-    <button className={'row ' + (active ? 'active' : '')} onClick={onClick}>
-      {Icon && (
-        <span className={'tile ' + color}>
-          <Icon />
-        </span>
-      )}
+    <button className="row" onClick={onClick}>
       <span className="grow min-w-0">
         <strong>{title}</strong>
         {sub && <small>{sub}</small>}
@@ -52,29 +41,11 @@ export function Start({ children, onClick }: { children: ReactNode; onClick: () 
   return (
     <button className="primary" onClick={onClick}>
       {children}
-      <ArrowRight size={19} />
     </button>
   )
 }
-export function Section({
-  title,
-  action,
-  onClick,
-}: {
-  title: string
-  action?: string
-  onClick?: () => void
-}) {
-  return (
-    <div className="section">
-      <h2>{title}</h2>
-      {action && (
-        <button className="link" onClick={onClick}>
-          {action} <ChevronRight size={16} />
-        </button>
-      )}
-    </div>
-  )
+export function Section({ title }: { title: string }) {
+  return <h2 className="section">{title}</h2>
 }
 export function Segments({
   labels,
@@ -170,7 +141,7 @@ export function useVoice() {
 export function say(text: string, slow = false, onFail?: () => void) {
   const voice = findVoice()
   if (!voice) {
-    notify('No local Mainland Mandarin voice. See Settings → Audio help.')
+    notify('No Mandarin voice. Open Audio help in Settings.')
     onFail?.()
     return
   }
@@ -288,13 +259,11 @@ export function Recorder() {
     <div className="stack items-center">
       <button className="secondary" onClick={toggle}>
         {recording ? <Square size={18} /> : <Mic size={18} />}
-        {recording ? 'Stop recording' : 'Record my voice'}
+        {recording ? 'Stop recording' : 'Record'}
       </button>
       {url && !recording && <audio controls src={url} />}
       <small>
-        {error
-          ? 'Microphone unavailable. Practise aloud or allow microphone access and retry.'
-          : 'Compare by ear. Recordings disappear when you leave.'}
+        {error ? 'Allow microphone access to record.' : 'Recordings are deleted when you leave.'}
       </small>
     </div>
   )

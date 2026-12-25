@@ -131,7 +131,10 @@ export function Library() {
   useEffect(() => {
     if (query)
       dictionary()
-        .then(load)
+        .then((a) => {
+          load(a)
+          fail(false)
+        })
         .catch(() => fail(true))
   }, [query])
   const results = useMemo(() => lookup(query, s.custom, dict, limit), [query, dict, s.custom, limit])
@@ -167,16 +170,11 @@ export function Library() {
                   onChange={(e) => set(e.target.value)}
                 />
               </label>
-              <div className="between my-4">
-                <h2>{query ? 'Search results' : 'Course words'}</h2>
-                <small>
-                  {error
-                    ? 'Offline dictionary unavailable'
-                    : query && !dict.length
-                      ? 'Searching…'
-                      : 'CC-CEDICT · 125,660 entries'}
+              {query && (error || !dict.length) && (
+                <small className="my-4" role="status">
+                  {error ? 'Offline dictionary unavailable' : 'Searching…'}
                 </small>
-              </div>
+              )}
             </>
           ) : (
             <>
@@ -192,10 +190,7 @@ export function Library() {
                   ))}
                 </select>
               ) : (
-                <p className="my-5">
-                  Your custom entries and words added from the dictionary. CSV columns are Chinese,
-                  Pinyin, English.
-                </p>
+                <p className="my-5">CSV columns · Chinese, pinyin, English</p>
               )}
               <div className="flex flex-wrap gap-3 mb-5">
                 <CSV list={a} />
@@ -217,16 +212,16 @@ export function Library() {
               </div>
             </>
           )}
-          <div className="card rows">
+          <div className="card rows mt-5">
             {a.length ? (
               a.map((w) => <WordRow key={w.z} w={w} />)
-            ) : (
+            ) : tab === 0 && query && !dict.length && !error ? null : (
               <p className="p-5">
                 {tab === 0
-                  ? 'No words found. Try a shorter search.'
+                  ? 'No matches.'
                   : tab === 1
-                    ? 'Open any word to save it or create a personal list.'
-                    : 'Use Add word or import a CSV to get started.'}
+                    ? 'Open a word to save it to a list.'
+                    : 'Add a word or import a CSV.'}
               </p>
             )}
           </div>
@@ -326,19 +321,23 @@ export function WordDetail({ w }: { w: Word }) {
             Practise writing
           </button>
         )}
-        <h3>Personal lists</h3>
-        <div className="chips">
-          {Object.keys(s.lists).map((k) => (
-            <button
-              className="chip"
-              key={k}
-              aria-pressed={s.lists[k].includes(w.z)}
-              onClick={() => addList(k)}
-            >
-              {k}
-            </button>
-          ))}
-        </div>
+        {!!Object.keys(s.lists).length && (
+          <>
+            <h3>Personal lists</h3>
+            <div className="chips">
+              {Object.keys(s.lists).map((k) => (
+                <button
+                  className="chip"
+                  key={k}
+                  aria-pressed={s.lists[k].includes(w.z)}
+                  onClick={() => addList(k)}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -449,8 +448,7 @@ export function Settings() {
   return (
     <Sheet title="Settings">
       <div className="stack settings">
-        <h3>Study routine</h3>
-        <div className="preferences">
+        <div className="preferences" role="group" aria-label="Study">
           <label>
             Daily goal
             <select value={s.goal} onChange={(e) => save({ goal: +e.target.value, daily: undefined })}>
@@ -466,7 +464,7 @@ export function Settings() {
             <select value={s.weekGoal} onChange={(e) => save({ weekGoal: +e.target.value })}>
               {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                 <option value={n} key={n}>
-                  {n} days
+                  {n} {n === 1 ? 'day' : 'days'}
                 </option>
               ))}
             </select>
@@ -477,8 +475,7 @@ export function Settings() {
             onClick={() => open({ type: 'level' })}
           />
         </div>
-        <h3>Display</h3>
-        <div className="preferences">
+        <div className="preferences" role="group" aria-label="Display">
           <label>
             Appearance
             <select value={s.theme} onChange={(e) => save({ theme: e.target.value as typeof s.theme })}>
@@ -489,27 +486,31 @@ export function Settings() {
           </label>
           {(['tones', 'pinyin'] as const).map((k) => (
             <label key={k} className="between">
-              {k === 'tones' ? 'Colour pinyin by tone' : 'Show pinyin hints'}
+              {k === 'tones' ? 'Tone colours' : 'Pinyin hints'}
               <input type="checkbox" checked={s[k]} onChange={() => save({ [k]: !s[k] })} />
             </label>
           ))}
         </div>
-        <h3>Audio help</h3>
-        <div className="between">
-          <p>{voice ? 'Local Mandarin voice ready' : 'Local Mainland Mandarin voice unavailable'}</p>
-          <AudioButton z="你好" />
+        <div className="preferences">
+          {voice && (
+            <div className="between">
+              <span>Mandarin voice</span>
+              <AudioButton z="你好" />
+            </div>
+          )}
+          <details>
+            <summary>Audio help{!voice && <small>Voice unavailable</small>}</summary>
+            <p>
+              On iPhone, download a Chinese (Mainland) voice in Settings under Accessibility, then reopen
+              Ming. Without a local voice, listening drills show text.
+            </p>
+          </details>
         </div>
-        <p>
-          On iPhone, look for Voices under Accessibility in Settings. Download a Chinese (Mainland) voice
-          and reopen Ming. Voice availability varies by device. Listening drills show text when needed.
-        </p>
-        <h3>Offline & backups</h3>
-        <p>{offline}</p>
-        <p>
-          Open in Safari, tap Share, then Add to Home Screen. Launch from that icon while online and
-          check offline readiness here. Data belongs to this installation. Back up before clearing
-          storage or changing phones.
-        </p>
+        <div className="between">
+          <h3>Storage</h3>
+          <small role="status">{offline}</small>
+        </div>
+        <p>Progress is stored locally. Back up before clearing storage or changing phones.</p>
         <button
           className="secondary"
           onClick={() => download('backup.json', JSON.stringify(s), 'application/json')}
@@ -532,33 +533,44 @@ export function Settings() {
             e.target.value = ''
           }}
         />
-        <h3>Credits</h3>
-        <small>
-          Dictionary adapted from{' '}
-          <a target="_blank" href="https://www.mdbg.net/chinese/dictionary?page=cedict">
-            CC-CEDICT via MDBG
-          </a>
-          , 25 December 2026. Converted to JSON with tone marks under{' '}
-          <a target="_blank" href="https://creativecommons.org/licenses/by-sa/4.0/">
-            CC BY-SA 4.0
-          </a>
-          .{' '}
-          <a href="./data/cedict.json" download>
-            Download data
-          </a>
-          .
-        </small>
-        <small>
-          Hanzi Writer stroke data © 1999 Arphic Technology Co., Ltd.{' '}
-          <a href="./data/ARPHICPL.TXT" target="_blank">
-            Arphic Public License
-          </a>
-          . No warranty.{' '}
-          <a href="./data/licenses.txt" target="_blank">
-            All third-party notices
-          </a>
-          .
-        </small>
+        <div className="preferences">
+          <details>
+            <summary>Install on iPhone</summary>
+            <p>
+              In Safari, tap Share, then Add to Home Screen. Open Ming from that icon while online to
+              download the course.
+            </p>
+          </details>
+          <details>
+            <summary>Credits & licences</summary>
+            <small>
+              Dictionary adapted from{' '}
+              <a target="_blank" href="https://www.mdbg.net/chinese/dictionary?page=cedict">
+                CC-CEDICT via MDBG
+              </a>
+              , 25 December 2026. Converted to JSON with tone marks under{' '}
+              <a target="_blank" href="https://creativecommons.org/licenses/by-sa/4.0/">
+                CC BY-SA 4.0
+              </a>
+              .{' '}
+              <a href="./data/cedict.json" download>
+                Download data
+              </a>
+              .
+            </small>
+            <small>
+              Hanzi Writer stroke data © 1999 Arphic Technology Co., Ltd.{' '}
+              <a href="./data/ARPHICPL.TXT" target="_blank">
+                Arphic Public License
+              </a>
+              . No warranty.{' '}
+              <a href="./data/licenses.txt" target="_blank">
+                All third-party notices
+              </a>
+              .
+            </small>
+          </details>
+        </div>
       </div>
     </Sheet>
   )

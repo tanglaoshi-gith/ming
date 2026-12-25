@@ -243,6 +243,7 @@ for (const name of [
   'hanzi-writer-data',
   'pinyin-pro',
   '@fontsource-variable/dm-sans',
+  '@fontsource-variable/newsreader',
   'lucide-react',
   'papaparse',
   'tailwindcss',

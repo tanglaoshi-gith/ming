@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, ChevronRight, RotateCcw } from 'lucide-react'
 import type { Grade } from 'ts-fsrs'
 import {
-  accuracy,
   add,
   correctPinyin,
   examples,
@@ -11,8 +9,8 @@ import {
   placementLevel,
   score,
   shuffle,
-  skill,
   stories,
+  today,
   tone,
   wordFor,
   words,
@@ -20,7 +18,7 @@ import {
   type Task,
   type Word,
 } from './model'
-import { activity, getState, save, useProfile } from './store'
+import { getState, save, useProfile } from './store'
 import { AudioButton, Phrase, Py, Recorder, Sheet, Start, useNav, useVoice } from './ui'
 import { Writer } from './Writing'
 
@@ -173,13 +171,13 @@ function Exercise({
     grammar = ordering || kind === 'blank' || kind === 'correct'
   const reverse = t.reverse || kind === 'translate'
   const title = {
-    flash: t.reverse ? 'Recall the Chinese' : 'Recall the meaning',
+    flash: 'Recall the Chinese',
     meaning: 'Choose the meaning',
-    listen: 'What did you hear?',
+    listen: audio ? 'What did you hear?' : 'Choose the meaning',
     translate: 'Choose the Chinese',
-    tones: 'Which tones did you hear?',
-    dictate: 'Type what you hear',
-    speak: 'Listen and repeat',
+    tones: audio ? 'Which tones did you hear?' : 'Choose the tones',
+    dictate: audio ? 'Type what you hear' : 'Type the word or pinyin',
+    speak: audio ? 'Listen and repeat' : 'Read aloud',
     order: 'Build the sentence',
     blank: 'Fill in the blank',
     correct: 'Choose the correct sentence',
@@ -203,10 +201,12 @@ function Exercise({
   const test = (ok: boolean) => mark(ok ? 3 : 1)
   return (
     <div className={'exercise stack exercise-' + kind} ref={wrap}>
-      <div className="eyebrow justify-center">
-        {title}
-        {timed && ' · ' + seconds + 's'}
-      </div>
+      {!writing && !reading && (!flash || (reverse && !show)) && (
+        <div className="eyebrow justify-center">
+          {title}
+          {timed && ' · ' + seconds + 's'}
+        </div>
+      )}
       {writing ? (
         <Writer z={w.z} complete={test} />
       ) : reading ? (
@@ -247,9 +247,7 @@ function Exercise({
             }
             translation={show || !!result}
           />
-          {aural && !audio && !result && (
-            <small>Reading fallback · No local Mandarin audio. See Settings for voice setup.</small>
-          )}
+          {aural && !audio && !result && <small>No audio. Check Audio help in Settings.</small>}
         </>
       )}
       {flash && show && examples[w.z] && (
@@ -344,10 +342,9 @@ function Exercise({
             aria-label="Your answer"
             disabled={!!result}
             value={input}
-            placeholder={kind === 'dictate' ? 'Chinese or pinyin' : 'e.g. ni3 hao3 or nǐ hǎo'}
+            placeholder={kind === 'dictate' ? 'Chinese or pinyin' : 'nǐ hǎo, ni3 hao3 or ni hao'}
             onChange={(e) => edit(e.target.value)}
           />
-          <small>Use tone marks, numbers or plain pinyin.</small>
           {!result && <button className="primary">Check answer</button>}
         </form>
       ) : (
@@ -370,7 +367,7 @@ function Exercise({
       {result ? (
         <>
           <div role="status" className={'feedback ' + (result === 1 ? 'no' : 'yes')}>
-            <b>{result === 1 ? (seconds === 0 ? 'Time’s up' : 'Review this one') : 'Well done'}</b>
+            <b>{result === 1 ? (seconds === 0 ? 'Time’s up' : 'Incorrect') : 'Correct'}</b>
             {grammar && (
               <>
                 <h3>{l.z}</h3>
@@ -382,7 +379,7 @@ function Exercise({
             {kind === 'tones' && <p>Tones · {set.answer}</p>}
           </div>
           <button className="primary" onClick={() => advance(result)}>
-            Continue <ChevronRight size={18} />
+            Continue
           </button>
         </>
       ) : (
@@ -398,46 +395,56 @@ function Exercise({
 }
 export function Session({ initial }: { initial: Run }) {
   const [r, set] = useState(initial),
-    { go, back } = useNav()
+    { go } = useNav()
   const t = r.tasks[r.index],
     n = placementLevel(r.right)
   const [suggested, pick] = useState(n)
-  function advance(g: Grade) {
+  const submitting = useRef(false)
+  async function advance(g: Grade) {
+    if (submitting.current) return
     window.speechSynthesis?.cancel()
+    const now = new Date()
     const next = { ...r, index: r.index + 1, right: r.right + Number(g > 1) }
-    const s = score(getState(), t, g, r.placement)
+    const s = score(getState(), t, g, r.placement, now)
     if (r.daily) s.daily = next
     if (next.index === r.tasks.length) {
+      s.days[today(now)].sessions++
       if (r.lesson !== undefined) s.completed = add(s.completed, r.lesson)
       pick(placementLevel(next.right))
     }
-    save(s)
-    if (next.index === r.tasks.length) activity(0, true)
+    // Persist the answer and resume position together before the next question is visible.
+    submitting.current = true
+    await save(s)
+    submitting.current = false
     set(next)
   }
   return (
     <Sheet title={r.title} wide>
       {t ? (
         <>
-          <div className="between">
-            <small>{skill(t)}</small>
+          <div className="between session-position">
+            <progress aria-label="Session position" value={r.index + 1} max={r.tasks.length} />
             <small>
               {r.index + 1} / {r.tasks.length}
             </small>
           </div>
-          <progress aria-label="Session position" value={r.index + 1} max={r.tasks.length} />
           <Exercise key={r.index} t={t} advance={advance} timed={!!r.timed} placement={!!r.placement} />
         </>
       ) : (
         <div className="stack text-center">
-          <CheckCircle2 size={54} className="mx-auto accent" />
-          <h2>{r.placement ? 'Level check complete' : 'Session complete'}</h2>
+          <h1>
+            {r.placement
+              ? 'Level check complete'
+              : r.lesson !== undefined
+                ? 'Lesson ' + (r.lesson + 1) + ' complete'
+                : 'Session complete'}
+          </h1>
           <p>
-            {r.right} of {r.tasks.length} correct · {accuracy({ right: r.right, total: r.tasks.length })}
+            {r.right} of {r.tasks.length} correct
           </p>
           {r.placement ? (
             <>
-              <p>We suggest lesson {n + 1}. Earlier lessons stay available in Learn.</p>
+              <p>Suggested start · Lesson {n + 1}</p>
               <select
                 aria-label="Starting lesson"
                 value={suggested}
@@ -459,19 +466,9 @@ export function Session({ initial }: { initial: Run }) {
               </Start>
             </>
           ) : (
-            <>
-              <p>
-                {r.lesson !== undefined ? 'Lesson ' + (r.lesson + 1) + ' complete. ' : ''}Your progress
-                is saved on this device.
-              </p>
-              <button className="primary" onClick={() => go('Today')}>
-                Back to Today
-              </button>
-              <button className="link self-center" onClick={back}>
-                <RotateCcw size={16} />
-                Return to practice
-              </button>
-            </>
+            <button className="primary" onClick={() => go('Today')}>
+              Back to Today
+            </button>
           )}
         </div>
       )}

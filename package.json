@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
     "dexie": "^4.4.7",
     "hanzi-writer": "^3.7.3",
     "lucide-react": "^1.96.0",

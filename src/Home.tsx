@@ -1,16 +1,13 @@
 import { useState } from 'react'
 import {
   ArrowRight,
-  BookOpen,
   Bookmark,
   Check,
   ChevronRight,
-  Clock3,
-  Compass,
-  Layers3,
-  Play,
-  SlidersHorizontal,
-  Target,
+  Headphones,
+  Layers,
+  AudioLines,
+  PenLine,
 } from 'lucide-react'
 import {
   accuracy,
@@ -25,6 +22,7 @@ import {
   run,
   shuffle,
   streak,
+  stories,
   today,
   toggle,
   words,
@@ -41,17 +39,10 @@ export function Level() {
   return (
     <Sheet title="Find your level">
       <div className="stack">
-        <span className="tile sage">
-          <Compass />
-        </span>
-        <h2>Start with what you know</h2>
-        <p>
-          Try 12 short questions on vocabulary, listening and grammar. We’ll suggest where to begin. You
-          can change your starting lesson anytime.
-        </p>
+        <p>12 questions to find your starting lesson.</p>
         <Start onClick={() => open({ type: 'session', run: placement() })}>Start level check</Start>
         <label>
-          Or choose your starting lesson
+          Or choose a lesson
           <select value={n} onChange={(e) => setN(+e.target.value)}>
             {lessons.map((l, i) => (
               <option key={i} value={i}>
@@ -81,8 +72,15 @@ export function Week({ s }: { s: Profile }) {
         const d = s.days[offset(i - day)],
           done = d?.seconds >= s.goal * 60
         return (
-          <div key={i} className={i === day ? 'current' : ''}>
-            {l}
+          <div
+            key={i}
+            className={i === day ? 'current' : ''}
+            aria-current={i === day ? 'date' : undefined}
+          >
+            <span aria-hidden="true">{l}</span>
+            <span className="sr-only">
+              {offset(i - day)} · {done ? 'Goal met' : d?.total ? 'Studied' : 'No activity'}
+            </span>
             <i className={done ? 'done' : d?.total ? 'started' : ''}>
               {done ? <Check size={14} /> : null}
             </i>
@@ -98,38 +96,19 @@ function DailyGoal() {
     { go } = useNav()
   const pct = Math.min(100, Math.floor((day.seconds / (s.goal * 60)) * 100))
   return (
-    <button className="card goal" onClick={() => go('Progress')}>
+    <button
+      className="card goal"
+      aria-label={'View progress, ' + Math.floor(day.seconds / 60) + ' of ' + s.goal + ' minutes today'}
+      onClick={() => go('Progress')}
+    >
       <div className="between">
         <h2>Daily goal</h2>
         <ChevronRight size={19} />
       </div>
-      <div className="goal-line">
-        <div className="gauge">
-          <svg viewBox="0 0 72 72" aria-hidden="true">
-            <defs>
-              <linearGradient id="minutes">
-                <stop stopColor="#92ceff" />
-                <stop offset="1" stopColor="#dad0ff" />
-              </linearGradient>
-            </defs>
-            <circle cx="36" cy="36" r="31" stroke="#ffffff24" />
-            <circle
-              cx="36"
-              cy="36"
-              r="31"
-              stroke="url(#minutes)"
-              pathLength="100"
-              strokeDasharray={pct + ' 100'}
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>{pct}%</span>
-        </div>
-        <div className="minutes">
-          {Math.floor(day.seconds / 60)} <span>/ {s.goal} min</span>
-          <small>{pct === 100 ? 'Goal reached' : 'Studied today'}</small>
-        </div>
+      <div className="minutes">
+        {Math.floor(day.seconds / 60)} <span>/ {s.goal} min</span>
       </div>
+      <progress aria-hidden="true" max={100} value={pct} />
       <Week s={s} />
     </button>
   )
@@ -173,19 +152,18 @@ function DailyWord() {
   )
 }
 const shortcuts = [
-  ['Flashcards', 'flash'],
-  ['Listening', 'listen'],
-  ['Speaking', 'speak'],
-  ['Writing', 'write'],
+  ['Flashcards', 'flash', Layers],
+  ['Listening', 'listen', Headphones],
+  ['Speaking', 'speak', AudioLines],
+  ['Writing', 'write', PenLine],
 ] as const
 export function Shortcuts({ start }: { start: (mode: Mode, title: string) => void }) {
   return (
-    <div className="quick">
-      {shortcuts.map(([name, mode]) => (
-        <button key={mode} className={'shortcut ' + mode} onClick={() => start(mode, name)}>
-          <span className="object" aria-hidden="true" />
-          <span>{name}</span>
-          <ChevronRight size={17} aria-hidden="true" />
+    <div className="quick" role="group" aria-label="Practice">
+      {shortcuts.map(([name, mode, Icon]) => (
+        <button key={mode} className="shortcut" onClick={() => start(mode, name)}>
+          <Icon size={23} aria-hidden="true" />
+          {name}
         </button>
       ))}
     </div>
@@ -193,11 +171,11 @@ export function Shortcuts({ start }: { start: (mode: Mode, title: string) => voi
 }
 export function Home() {
   const s = useProfile(),
-    { open, go } = useNav(),
+    { open } = useNav(),
     n = nextLesson(s),
     lesson = lessons[n],
     reviews = due(s)
-  const resume = s.daily?.daily === today() && s.daily.index < s.daily.tasks.length
+  const resume = s.daily?.daily === today() && s.daily.index < s.daily.tasks.length ? s.daily : null
   const start = (kind: Mode, title: string) =>
     open({
       type: 'session',
@@ -211,55 +189,37 @@ export function Home() {
   return (
     <>
       <section className="hero">
-        <div className="dateline">
-          <h1>Today</h1>
-          <time dateTime={today()}>
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-          </time>
-        </div>
-        <h2>Daily practice</h2>
-        <div className="meta">
-          <Clock3 size={17} />
-          {s.goal} min
-          <i />
-          <Layers3 size={18} />4 skills
-        </div>
-        <button className="launch" onClick={() => open({ type: 'session', run: dailyPlan(s) })}>
-          <Play size={16} fill="currentColor" />
+        <time dateTime={today()}>
+          {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+        </time>
+        <h1>Daily practice</h1>
+        <button
+          className="launch"
+          aria-describedby="session-detail"
+          onClick={() => open({ type: 'session', run: dailyPlan(s) })}
+        >
           {resume ? 'Resume session' : 'Start session'}
+          <span id="session-detail" aria-hidden="true">
+            {resume ? resume.index + 1 + ' / ' + resume.tasks.length : s.goal + ' min'}
+          </span>
         </button>
       </section>
-      <section className="practice-deck">
-        <Section title="Quick practice" action="View all" onClick={() => go('Practice')} />
-        <Shortcuts
-          start={(mode, name) => (mode === 'write' ? open({ type: 'writing' }) : start(mode, name))}
-        />
-      </section>
+      <Shortcuts
+        start={(mode, name) => (mode === 'write' ? open({ type: 'writing' }) : start(mode, name))}
+      />
       <div className="homegrid">
         <section className="card learncard">
-          <Section title="Your learning" action="All lessons" onClick={() => go('Learn')} />
+          <Section title="Up next" />
           <div className="rows">
-            {!s.placement && (
-              <Row
-                title="Find your level"
-                sub="Take a short placement test"
-                icon={Compass}
-                color="peach"
-                onClick={() => open({ type: 'level' })}
-              />
-            )}
+            {!s.placement && <Row title="Find your level" onClick={() => open({ type: 'level' })} />}
             <Row
               title={lesson.title}
               sub={'Lesson ' + (n + 1) + ' · ' + lesson.ids.length + ' words'}
-              icon={BookOpen}
               onClick={() => open({ type: 'lesson', n })}
             />
             {reviews.length > 0 && (
               <Row
-                title="Review queue"
-                sub={reviews.length + ' cards ready'}
-                icon={Layers3}
-                color="blue"
+                title={'Review ' + reviews.length + (reviews.length === 1 ? ' card' : ' cards')}
                 onClick={() => open({ type: 'session', run: run('Review', reviews) })}
               />
             )}
@@ -273,7 +233,7 @@ export function Home() {
 }
 export function Progress() {
   const s = useProfile(),
-    { open, go } = useNav(),
+    { open } = useNav(),
     days = Object.values(s.days)
   const totals = days.reduce(
     (a, d) => ({
@@ -297,16 +257,14 @@ export function Progress() {
   const weakest = Object.entries(s.skills).sort(
     (a, b) => a[1].right / a[1].total - b[1].right / b[1].total,
   )
-  const retained = Object.values(s.cards).filter((c) => c.scheduled_days >= 7).length
+  const mistakes = Object.keys(s.mistakes).length
+  const cards = Object.values(s.cards)
+  const retained = cards.filter((c) => c.scheduled_days >= 7).length
   const level = nextLesson(s)
   return (
     <>
       <div className="pagehead">
         <h1>Progress</h1>
-        <button className="secondary" onClick={() => open({ type: 'settings' })}>
-          <SlidersHorizontal size={17} />
-          Settings
-        </button>
       </div>
       <div className="stats">
         {[
@@ -326,7 +284,7 @@ export function Progress() {
           <div className="card stack">
             <h2>Weekly goal</h2>
             <p>
-              {week} of {s.weekGoal} days at {s.goal} minutes
+              {week} / {s.weekGoal} days · {s.goal} min per day
             </p>
             <Week s={s} />
           </div>
@@ -347,7 +305,10 @@ export function Progress() {
                 )
               })}
             </div>
-            <small>Lighter shades mark activity. Filled circles mark completed goals.</small>
+            <div className="legend">
+              <span>Studied</span>
+              <span>Goal met</span>
+            </div>
           </div>
           <div className="card stack">
             <h2>Milestones</h2>
@@ -360,7 +321,8 @@ export function Progress() {
             ].map(([on, name]) => (
               <div key={String(name)} className="flex gap-3 items-center">
                 <span className={'badge ' + (on ? 'done' : '')}>
-                  {on ? <Check size={16} /> : <Target size={16} />}
+                  {on && <Check size={16} />}
+                  <span className="sr-only">{on ? 'Completed' : 'Incomplete'}</span>
                 </span>
                 {name}
               </div>
@@ -372,48 +334,44 @@ export function Progress() {
             <h2>Course estimate</h2>
             <h3>{level < 10 ? 'Beginner' : level < 30 ? 'Elementary' : 'Lower intermediate'}</h3>
             <p>
-              Based on your starting point and course progress. {s.completed.length} lessons completed,{' '}
-              {s.read.length} stories read.
+              {s.completed.length} / {lessons.length} lessons · {s.read.length} / {stories.length}{' '}
+              stories
             </p>
-            <p>
-              {retained} of {Object.keys(s.cards).length} cards have reached a review interval of at
-              least one week.
-            </p>
+            {cards.length > 0 && (
+              <p>
+                {retained} / {cards.length} cards at a 7+ day interval
+              </p>
+            )}
             <button className="link" onClick={() => open({ type: 'level' })}>
               Check your level <ArrowRight size={16} />
             </button>
           </div>
-          <div className="card stack">
-            <h2>Accuracy by skill</h2>
-            {weakest.map(([name, c]) => (
-              <div key={name}>
-                <div className="between">
-                  {name}
-                  <small>
-                    {c.right}/{c.total} · {accuracy(c)}
-                  </small>
+          {weakest.length > 0 && (
+            <div className="card stack">
+              <h2>Accuracy by skill</h2>
+              {weakest.map(([name, c]) => (
+                <div key={name}>
+                  <div className="between">
+                    {name}
+                    <small>
+                      {c.right}/{c.total} · {accuracy(c)}
+                    </small>
+                  </div>
+                  <progress max={c.total} value={c.right} />
                 </div>
-                <progress max={c.total} value={c.right} />
-              </div>
-            ))}
-            <p>
-              {weakest.length
-                ? 'Try more ' + weakest[0][0].toLowerCase() + ' practice next.'
-                : 'Complete practice questions to see your strongest skills.'}{' '}
-              Self-ratings count toward accuracy.
-            </p>
-            <button className="secondary" onClick={() => go('Practice')}>
-              Explore practice
-            </button>
-          </div>
-          <div className="card rows">
-            <Row
-              title="Mistake notebook"
-              sub={Object.keys(s.mistakes).length + ' to revisit'}
-              icon={BookOpen}
-              onClick={() => open({ type: 'mistakes' })}
-            />
-          </div>
+              ))}
+              <small>Includes self-ratings.</small>
+            </div>
+          )}
+          {mistakes > 0 && (
+            <div className="card rows">
+              <Row
+                title="Mistake notebook"
+                sub={mistakes + ' to revisit'}
+                onClick={() => open({ type: 'mistakes' })}
+              />
+            </div>
+          )}
         </div>
       </div>
     </>

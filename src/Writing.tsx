@@ -90,7 +90,10 @@ export function Writer({ z, complete }: { z: string; complete: (ok: boolean) => 
       onMistake: ({ strokeNum }) => setText('Try stroke ' + (strokeNum + 1) + ' again.'),
       onCorrectStroke: ({ strokeNum }) => setText('Stroke ' + (strokeNum + 1) + ' complete.'),
       onComplete: ({ totalMistakes }) => {
-        setText('Character complete · ' + totalMistakes + ' retries')
+        setText(
+          'Character complete' +
+            (totalMistakes ? ' · ' + totalMistakes + (totalMistakes === 1 ? ' retry' : ' retries') : ''),
+        )
         complete(totalMistakes < 3)
       },
     })
@@ -213,30 +216,28 @@ export function Writing() {
   return (
     <Sheet title="Handwriting">
       <div className="stack">
-        <p>
-          Trace characters with your finger. The guide fades after two reviews. Watch stroke order or
-          bring back the outline anytime.
-        </p>
         <label>
           Characters to practise
           <input value={value} onChange={(e) => set(e.target.value)} maxLength={50} />
         </label>
         {chars.length > 0 ? (
-          <Start onClick={() => start(chars)}>Practise {chars.length} characters</Start>
+          <Start onClick={() => start(chars)}>
+            Practise {chars.length} {chars.length === 1 ? 'character' : 'characters'}
+          </Start>
         ) : (
           <p>Enter characters from the course.</p>
         )}
-        {[...value].some((c) => !characters.includes(c)) && (
-          <small>Only the {characters.length} available course characters will be included.</small>
+        {chars.length > 0 && [...value].some((c) => !characters.includes(c)) && (
+          <small>Only course characters are included.</small>
         )}
         <Row
-          title="Writing reviews"
-          sub={queue.length ? queue.length + ' due' : 'Random practice · 5 characters'}
+          title={queue.length ? 'Writing reviews' : '5 random characters'}
+          sub={queue.length ? queue.length + ' due' : undefined}
           onClick={() =>
             start(queue.length ? queue.map((t) => t.z) : shuffle([...characters]).slice(0, 5))
           }
         />
-        <h3>Explore components</h3>
+        <h3>Components</h3>
         <div className="chips">
           {radicals.map(([c, name, examples]) => (
             <button
