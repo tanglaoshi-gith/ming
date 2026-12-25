@@ -1,0 +1,5 @@
+* text=auto
+*.gz binary
+*.svg text eol=lf
+*.txt text eol=lf
+*.yml text eol=lf

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+public/data/
+public/icons/
+.vite/
+*.local
+*.log
+.env*
+test-results/
+src/generated.json
+playwright-report/
+*.zip

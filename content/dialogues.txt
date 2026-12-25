@@ -1,0 +1,30 @@
+Meeting a classmate|你好！你叫什么名字？/Hi! What’s your name?|我叫小林。/I’m Xiaolin.|小林，很高兴认识你！/Xiaolin, nice to meet you!|叫我小王吧。/Call me Xiaowang.|好的，小王！/Okay, Xiaowang!
+A new neighbour|你住几楼？/Which floor do you live on?|我住三楼。/I live on the third floor.|我也住三楼！/I’m on the third floor too!|我住五楼。/I live on the fifth floor.|那你住我楼上。/Then you live above me.
+In class|你听懂了吗？/Did you understand?|请再说一次。/Please say it again.|好，我说慢一点儿。/Okay, I’ll speak more slowly.|我听懂了。/I understood.|那我们继续吧。/Then let’s continue.
+Coffee break|你想喝什么？/What would you like to drink?|我要一杯咖啡。/I’ll have a coffee.|要加牛奶吗？/Would you like milk?|我喝茶。/I’ll have tea.|我们有绿茶。/We have green tea.
+Buying fruit|苹果要几个？/How many apples do you want?|要三个。/Three, please.|三个六块。/Six yuan for three.|一个就够了。/One is enough.|两块钱。/Two yuan.
+An invitation|明天一起吃饭吗？/Shall we eat together tomorrow?|好啊，几点？/Sure, what time?|晚上六点吧。/Let’s say six in the evening.|明天我很忙。/I’m busy tomorrow.|那周末怎么样？/How about the weekend?
+Finding a seat|这里有人吗？/Is anyone sitting here?|没有，请坐。/No, please sit down.|谢谢你！/Thank you!|我朋友马上来。/My friend is coming soon.|那我坐那边。/I’ll sit over there then.
+At the bus stop|你去哪里？/Where are you going?|去火车站。/To the train station.|坐三路车吧。/Take bus number three.|去学校。/To school.|学校就在对面。/The school is right across the road.
+Rainy morning|外面下雨了吗？/Is it raining outside?|下雨了。/It is.|那我带把伞。/Then I’ll take an umbrella.|没有，天晴了。/No, it has cleared up.|太好了，去公园吧！/Great, let’s go to the park!
+Weekend sports|你会游泳吗？/Can you swim?|会，我很喜欢游泳。/Yes, I love swimming.|我们一起去吧！/Let’s go together!|不会，你呢？/No, what about you?|我可以教你。/I can teach you.
+A table for two|请问几位？/How many people?|两位。/Two.|请坐窗边。/Please sit by the window.|我们有六个人。/There are six of us.|请等一下。/Please wait a moment.
+Ordering noodles|面条要辣的吗？/Would you like spicy noodles?|一点儿辣就好。/Just a little spice.|好，少放辣椒。/Okay, less chilli.|不要辣，谢谢。/No spice, thanks.|好的，不放辣椒。/Okay, no chilli.
+In a taxi|您赶时间吗？/Are you in a hurry?|是的，要迟到了。/Yes, I’m going to be late.|那我们走大路。/Then let’s take the main road.|不急，慢慢开。/No hurry, take your time.|好，安全第一。/Okay, safety first.
+Checking in|您预订房间了吗？/Have you booked a room?|订了，我姓李。/Yes, my surname is Li.|李先生，请给我看一下护照。/Mr Li, may I see your passport?|还没有。/Not yet.|还有一个大房间。/There’s one large room left.
+Phone trouble|能听见我说话吗？/Can you hear me?|声音很小。/The sound is very quiet.|我大声一点儿。/I’ll speak louder.|听得很清楚。/I can hear clearly.|好，那我开始了。/Good, I’ll start then.
+At the clinic|哪里不舒服？/What feels wrong?|我头疼。/I have a headache.|发烧了吗？/Do you have a fever?|我牙疼。/I have a toothache.|请张开嘴。/Please open your mouth.
+Shopping for shoes|这双鞋怎么样？/How are these shoes?|有点儿小。/A little small.|试试大一号的吧。/Try the next size up.|很舒服。/Very comfortable.|今天打八折。/They’re twenty percent off today.
+Looking for a bag|您的包是什么颜色的？/What colour is your bag?|黑色的。/Black.|是这个黑包吗？/Is it this black bag?|蓝色的。/Blue.|这里没有蓝色的包。/There’s no blue bag here.
+Scheduling a meeting|下午开会方便吗？/Can you meet this afternoon?|三点以后可以。/After three is fine.|那就四点吧。/Let’s make it four.|下午我要出去。/I have to go out this afternoon.|明天上午呢？/How about tomorrow morning?
+Dinner at home|我来帮忙吧？/May I help?|请把菜洗一下。/Please wash the vegetables.|好，在哪里洗？/Sure, where should I wash them?|不用了，快好了。/No need, it’s nearly ready.|那我去拿筷子。/Then I’ll get the chopsticks.
+Missing a train|我们还来得及吗？/Can we still make it?|快跑就来得及。/We can if we run.|好，快走！/Okay, hurry!|火车已经开了。/The train has already left.|只好换票了。/We’ll have to change tickets.
+Choosing a flat|你觉得这套房子怎么样？/What do you think of this flat?|交通很方便。/The transport is convenient.|地铁站就在附近。/The subway is nearby.|房租太贵了。/The rent is too high.|再看看别的吧。/Let’s look at some others.
+Movie night|你想看哪部电影？/Which movie do you want to see?|想看那部新电影。/I want to see the new one.|那部票卖完了。/That one’s sold out.|你来选吧。/You choose.|那就看喜剧吧。/Let’s watch a comedy then.
+A study partner|你怎么练习听力？/How do you practise listening?|我每天听新闻。/I listen to the news daily.|新闻说得快吗？/Do they speak fast on the news?|我常常看电影。/I often watch films.|你看中文字幕吗？/Do you use Chinese subtitles?
+Job interview|为什么想来我们公司？/Why join our company?|我喜欢这里的文化。/I like the culture here.|你了解我们的团队吗？/Do you know about our team?|我希望学习新技术。/I hope to learn new skills.|我们有培训计划。/We have a training programme.
+Asking for advice|怎么才能说得更流利？/How can I speak more fluently?|每天跟朋友聊天。/Chat with friends daily.|我今晚就试试。/I’ll try tonight.|不要害怕说错。/Don’t be afraid to make mistakes.|你说得对。/You’re right.
+A change of venue|公园关门了，怎么办？/The park is closed, what now?|附近有博物馆。/There is a museum nearby.|我也想去参观。/I’d like to visit too.|不如回家吧。/How about going home?|好，明天再来。/Okay, let’s come back tomorrow.
+A delayed delivery|您收到东西了吗？/Did you receive the goods?|还没到，能查一下吗？/Not yet, can you check?|我马上联系司机。/I’ll contact the driver now.|收到了，但是坏了。/Yes, but it’s broken.|我们可以给您换一个。/We can replace it.
+Giving feedback|你对这个计划有什么意见？/What do you think of this plan?|我觉得时间不够。/I think there isn’t enough time.|那我们提前开始吧。/Then let’s start earlier.|我完全同意。/I agree completely.|谢谢你的支持。/Thanks for your support.
+Plans after graduation|毕业以后有什么打算？/What are your plans after graduation?|我想去中国留学。/I want to study in China.|你申请了哪所大学？/Which university did you apply to?|我准备先工作。/I plan to work first.|祝你找到理想的工作！/I hope you find your dream job!
