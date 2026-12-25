@@ -6,6 +6,8 @@ An English-language Mandarin study app for iPhone or desktop. The public site co
 
 For the deployed edition, open [Ming](https://tanglaoshi-gith.github.io/ming/) and skip directly to **On iPhone**.
 
+![Scan to open Ming on your phone](Ming-QR.png)
+
 **Optional one-time setup for a separate installation**
 
 1. Sign in to [GitHub](https://github.com/new) and create an empty **public** repository named `ming` on GitHub Free.

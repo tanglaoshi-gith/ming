@@ -12,10 +12,23 @@ Free iPhone Home Screen app for an English-speaking learner with some Mandarin. 
 - [x] Learning engine. Placement, 1,020 core words, 60 lessons, FSRS, adaptive daily sessions.
 - [x] Practice. Local audio, recording, handwriting, grammar, varied exercises.
 - [x] Content. Dictionary, 60 grammar points, 30 dialogues, 20 graded stories, custom vocabulary.
-- [ ] Release. Progress, backups, accessibility, tests, offline verification, deployment configuration and instructions.
+- [x] Release. Progress, backups, accessibility basics, automated tests, desktop and mobile WebKit offline checks, GitHub Pages and installation guide.
 
 ## Resume here
 
 Node 24 and npm 12. Git remote is tanglaoshi-gith/ming on GitHub, main branch. Dependencies installed and locked. MDBG CC-CEDICT snapshot in content/cedict.gz (2026-12-25, CC BY-SA 4.0). Original sources in content/ validated by node scripts/prepare.mjs. Generated content and local stroke data are ignored by Git and regenerated on build. src/model.ts contains the scheduler and daily planner. src/store.ts handles local storage and imports.
 
-First production checks passed. Five automated logic tests plus four browser flows each in desktop Chrome and mobile-sized WebKit, including offline reload and actual handwriting input. Fixed backup validation for FSRS computed fields and cache matching with different Origin headers. Added 60 correction examples and 236 supplementary example sentences. Every course word has example text. Next, enable GitHub Pages with the workflow in .github/workflows/pages.yml and verify the live site. A physical iPhone check is still needed for Home Screen, voices and microphone. See README.md.
+**Published** [Ming](https://tanglaoshi-gith.github.io/ming/) from bb337e5 via GitHub Pages. The workflow at .github/workflows/pages.yml rebuilds and publishes on main. The source and study content are public. Keep personal backups out of Git. The README includes iPhone setup, the QR code and local build instructions.
+
+**Verified** on 2026-12-25
+
+- npm test passed all five tests for course integrity, scheduling, placement, search, backup and persistence. 236 additional translated sentences and 60 correction examples are included. The build verifies example coverage for all 1,020 words and stroke data for all 866 course characters.
+- npm run build and the stricter TypeScript unused-symbol check passed. The local Ming-iPhone.zip contains only the built site, is excluded from Git, and must be rebuilt from dist if the app changes.
+- npm run test:browser passed all eight checks locally and again against the live URL, with Chrome and Playwright WebKit in an iPhone-sized viewport. Includes 320–1360px widths, dark mode, placement, offline reload and resume, offline dictionary, a drawn stroke, short session, backup restore, stories, lessons, branching dialogues and custom cards. In PowerShell, set `$env:MING_LIVE='1'` for live tests. Omit it for a local preview.
+- Fixed backup validation for FSRS computed fields and service worker cache matching with different Origin headers.
+
+**Next checks**
+
+1. Use a physical iPhone to check Home Screen standalone mode, airplane mode after Ready offline, local Mandarin voice availability, microphone permissions and recording playback. These depend on hardware and iOS settings. A text fallback is implemented and speech is self-rated.
+2. Check teaching content with a fluent reviewer, especially generated pinyin, word boundaries in readings and alternate word orders. The build checks data consistency, not linguistic accuracy. The placement estimate is informal.
+3. Before changing course indices or stored profile fields, plan compatibility for existing devices and backups. Never wipe user progress on app upgrade.

@@ -1,14 +1,22 @@
 import { defineConfig } from '@playwright/test'
+const live = process.env.MING_LIVE === '1'
 export default defineConfig({
   testDir: 'tests',
   testMatch: '*.spec.ts',
   workers: 2,
   timeout: 45000,
-  use: { baseURL: 'http://127.0.0.1:4189/ming/', screenshot: 'only-on-failure', actionTimeout: 7000 },
-  webServer: {
-    command: 'npm run preview -- --base /ming/ --port 4189 --host 127.0.0.1 --strictPort --bypass-lock',
-    url: 'http://127.0.0.1:4189/ming/',
+  use: {
+    baseURL: live ? 'https://tanglaoshi-gith.github.io/ming/' : 'http://127.0.0.1:4189/ming/',
+    screenshot: 'only-on-failure',
+    actionTimeout: 7000,
   },
+  webServer: live
+    ? undefined
+    : {
+        command:
+          'npm run preview -- --base /ming/ --port 4189 --host 127.0.0.1 --strictPort --bypass-lock',
+        url: 'http://127.0.0.1:4189/ming/',
+      },
   projects: [
     {
       name: 'desktop',
