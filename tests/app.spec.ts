@@ -39,6 +39,24 @@ test('offline start, session resume, dictionary and writing assets', async ({ pa
   await expect(page.getByText(/^2 \/ /)).toBeVisible()
   await context.setOffline(true)
   await page.reload()
+  await expect(page.locator('.shortcut .object')).toHaveCount(4)
+  // Verify that the displayed layout, including its responsive artwork, survives disconnection.
+  const expectedArt = page.viewportSize()!.width <= 670 ? 'alpine' : 'summit'
+  for (const [selector, name] of [
+    ['.scenery', expectedArt],
+    ['.object', 'modes'],
+  ]) {
+    const url = await page
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundImage.match(/url\(["']?([^)"']+)/)?.[1])
+    expect(url).toContain(name)
+    await page.evaluate(async (src) => {
+      const image = new Image()
+      image.src = src!
+      await image.decode()
+    }, url)
+  }
   await click(page, 'Resume session')
   await expect(page.getByText(/^2 \/ /)).toBeVisible()
   await click(page, 'Close')

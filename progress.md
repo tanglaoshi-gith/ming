@@ -16,7 +16,9 @@ Free iPhone Home Screen app for an English-speaking learner with some Mandarin. 
 
 ## Resume here
 
-**Design revision implemented.** The Today tab uses a full-width alpine backdrop with separate phone and desktop images, a floating tab bar and four glass practice icons. The three locally bundled WebP assets total about 328 KB. Study views and settings follow the chosen appearance. The mark and install icon were updated. Reduced-motion preferences are respected. Course, scheduler, IndexedDB and profile formats are unchanged. Reviewed 320px and 390px mobile layouts and desktop screenshots, including dark mode and both sides of flashcards. All five engine and eight local browser tests passed. Next, verify this version on Pages.
+**Design revision eaf6971 is live.** The Today tab uses a full-width alpine backdrop with separate phone and desktop images, a floating tab bar and four glass practice icons. The three locally bundled WebP assets total about 328 KB. Study views and settings follow the chosen appearance. The mark and install icon were updated. Reduced-motion preferences are respected. Course, scheduler, IndexedDB and profile formats are unchanged. Reviewed 320px and 390px mobile layouts and desktop screenshots, including dark mode and both sides of flashcards.
+
+GitHub Pages run 51793234951 succeeded. All five logic tests and eight local browser tests passed. All eight live browser tests also passed, including decoding the new images offline. Updated the local site ZIP. Existing installations may need a second launch while online to display the new design. Keep the existing installation and storage. The next verification is the physical iPhone check below.
 
 Node 24 and npm 12. Git remote is tanglaoshi-gith/ming on GitHub, main branch. Dependencies installed and locked. MDBG CC-CEDICT snapshot in content/cedict.gz (2026-12-25, CC BY-SA 4.0). Original sources in content/ validated by node scripts/prepare.mjs. Generated content and local stroke data are ignored by Git and regenerated on build. src/model.ts contains the scheduler and daily planner. src/store.ts handles local storage and imports.
 
