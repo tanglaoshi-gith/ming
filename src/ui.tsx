@@ -83,7 +83,7 @@ export function Sheet({
     el.querySelector<HTMLElement>('.bar h2')?.focus({ preventScroll: true })
     return () => {
       el.close()
-      window.speechSynthesis?.cancel()
+      stopSpeech()
     }
   }, [])
   return (
@@ -138,26 +138,52 @@ export function useVoice() {
   }, [])
   return available
 }
-export function say(text: string, slow = false, onFail?: () => void) {
+// Some system voices omit the end event on cancel. Clear the playback state first.
+let speaking: SpeechSynthesisUtterance | undefined
+let indicate: ((playing: boolean) => void) | undefined
+function finishSpeech() {
+  indicate?.(false)
+  speaking = undefined
+  indicate = undefined
+}
+export function stopSpeech() {
+  finishSpeech()
+  window.speechSynthesis?.cancel()
+}
+export function say(
+  text: string,
+  slow = false,
+  onFail?: () => void,
+  onPlaying?: (playing: boolean) => void,
+) {
   const voice = findVoice()
   if (!voice) {
     notify('No Mandarin voice. Open Audio help in Settings.')
     onFail?.()
     return
   }
-  const synth = window.speechSynthesis
-  synth.cancel()
+  stopSpeech()
   const u = new SpeechSynthesisUtterance(text)
+  speaking = u
+  indicate = onPlaying
   u.lang = voice.lang
   u.voice = voice
   u.rate = slow ? 0.62 : 0.9
+  u.onstart = () => {
+    if (speaking === u) indicate?.(true)
+  }
+  u.onend = () => {
+    if (speaking === u) finishSpeech()
+  }
   u.onerror = (e) => {
+    if (speaking !== u) return
+    finishSpeech()
     if (!['interrupted', 'canceled'].includes(e.error)) {
       onFail?.()
       notify('Audio unavailable. Check your Mandarin voice in Settings.')
     }
   }
-  synth.speak(u)
+  window.speechSynthesis.speak(u)
 }
 export function AudioButton({
   z,
@@ -168,11 +194,13 @@ export function AudioButton({
   slow?: boolean
   onFail?: () => void
 }) {
+  const [playing, setPlaying] = useState(false)
   return (
     <button
       className={slow ? 'slow' : 'round sound'}
       aria-label={slow ? 'Play slowly' : 'Play pronunciation'}
-      onClick={() => say(z, slow, onFail)}
+      data-playing={playing || undefined}
+      onClick={() => say(z, slow, onFail, setPlaying)}
     >
       {slow ? 'Slow' : <Volume2 size={21} />}
     </button>
@@ -227,7 +255,7 @@ export function Recorder() {
     }
     let stream: MediaStream | undefined
     try {
-      window.speechSynthesis?.cancel()
+      stopSpeech()
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       if (!mounted.current) {
         stream.getTracks().forEach((t) => t.stop())

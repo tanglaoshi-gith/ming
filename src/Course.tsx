@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Bookmark, CheckCircle2, ChevronRight } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Bookmark, CheckCircle2, ChevronRight, Plus } from 'lucide-react'
 import { Shortcuts } from './Home'
+import { covers, readingPage, type Cover } from './Features'
 import {
   add,
   dialogues,
@@ -31,81 +32,126 @@ export function Learn() {
     n = nextLesson(s)
   const [tab, set] = useState(0),
     [unit, choose] = useState(Math.floor(n / 10))
+  const group = lessons.slice(unit * 10, unit * 10 + 10)
+  const completed = group.filter((_, i) => s.completed.includes(unit * 10 + i)).length
+  const lead = Math.floor(n / 10) === unit ? n : unit * 10
+  const current = lessons[lead]
   return (
     <>
       <div className="pagehead">
         <h1>Learn</h1>
         <button className="link" onClick={() => open({ type: 'level' })}>
-          Level check
+          Level check <ArrowUpRight size={17} />
         </button>
       </div>
       <Segments labels={['Lessons', 'Grammar', 'Stories', 'Dialogues']} value={tab} set={set} />
-      {tab < 2 ? (
-        <>
-          <div className="between my-5">
-            <select aria-label="Course unit" value={unit} onChange={(e) => choose(+e.target.value)}>
-              {levels.map((x, i) => (
-                <option value={i} key={x}>
-                  {i + 1} · {x}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="card rows">
-            {lessons.map(
-              (l, i) =>
-                Math.floor(i / 10) === unit && (
-                  <button
-                    className={'row ' + (n === i ? 'active' : '')}
-                    key={i}
-                    onClick={() => open({ type: 'lesson', n: i })}
-                  >
-                    <span className="lesson-number">
-                      {s.completed.includes(i) ? (
-                        <CheckCircle2 size={20} aria-label="Completed" />
-                      ) : (
-                        i + 1
-                      )}
-                    </span>
-                    <span className="grow">
-                      <strong>{tab ? l.grammar : l.title}</strong>
-                      <small>{tab ? l.z : l.grammar}</small>
-                    </span>
-                    {i === n && <small>Next</small>}
-                    <ChevronRight size={18} />
-                  </button>
-                ),
-            )}
-          </div>
-        </>
-      ) : (
-        <ReadingList dialoguesTab={tab === 3} />
-      )}
+      <div className="tab-content" key={tab}>
+        {tab < 2 ? (
+          <>
+            <div className="between course-unit">
+              <select aria-label="Course unit" value={unit} onChange={(e) => choose(+e.target.value)}>
+                {levels.map((x, i) => (
+                  <option value={i} key={x}>
+                    {i + 1} · {x}
+                  </option>
+                ))}
+              </select>
+              <small>
+                {completed} / {group.length} complete
+              </small>
+            </div>
+            <div key={unit} className="tab-content">
+              <button className="lead-lesson" onClick={() => open({ type: 'lesson', n: lead })}>
+                <span className="preview-text">
+                  <span className="kicker">
+                    {lead === n ? 'Next · ' : ''}Lesson {String(lead + 1).padStart(2, '0')}
+                    {s.completed.includes(lead) ? ' · Complete' : ''}
+                  </span>
+                  <strong>{tab ? current.grammar : current.title}</strong>
+                  <small>{tab ? current.title : current.grammar}</small>
+                  <ArrowRight size={22} />
+                </span>
+                <span className="lesson-phrase">
+                  <span lang="zh-CN">{current.z}</span>
+                  {s.pinyin && <Py p={current.p} />}
+                </span>
+              </button>
+              <div className="course-list">
+                {group.map((l, i) => {
+                  const id = i + unit * 10
+                  if (id === lead) return null
+                  return (
+                    <button className="row" key={id} onClick={() => open({ type: 'lesson', n: id })}>
+                      <span className="lesson-number">
+                        {s.completed.includes(id) ? (
+                          <CheckCircle2 size={20} aria-label="Completed" />
+                        ) : (
+                          String(id + 1).padStart(2, '0')
+                        )}
+                      </span>
+                      <span className="grow">
+                        <strong>{tab ? l.grammar : l.title}</strong>
+                        <small lang={tab ? 'zh-CN' : undefined}>{tab ? l.z : l.grammar}</small>
+                      </span>
+                      <ChevronRight size={17} />
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </>
+        ) : (
+          <ReadingList dialoguesTab={tab === 3} />
+        )}
+      </div>
     </>
   )
 }
+const storyCovers: [number, Cover][] = [
+  [1, 'tea'],
+  [8, 'study'],
+]
+const dialogueCovers: [number, Cover][] = [
+  [8, 'lane'],
+  [3, 'tea'],
+]
 export function ReadingList({ dialoguesTab: d }: { dialoguesTab: boolean }) {
   const s = useProfile(),
     { open } = useNav()
-  const a = d ? dialogues : stories
+  const a = d ? dialogues : stories,
+    features = d ? dialogueCovers : storyCovers
+  const level = (i: number) => levels[Math.floor((i * levels.length) / a.length)]
+  const completed = (i: number) => (d ? s.spoken : s.read).includes(i)
   return (
     <>
-      <div className="card rows mt-5">
-        {a.map((l, i) => (
-          <Row
-            key={i}
-            title={l.title}
-            aside={
-              (d ? s.spoken : s.read).includes(i) ? <CheckCircle2 aria-label="Completed" /> : undefined
-            }
-            sub={levels[Math.floor((i * 6) / a.length)]}
-            onClick={() =>
-              d
-                ? open({ type: 'dialogue', n: i })
-                : open({ type: 'session', run: run(l.title, [{ kind: 'read', n: i, z: '' }]) })
-            }
-          />
+      <div className="shelf">
+        {features.map(([i, art]) => (
+          <button key={i} className="selection" onClick={() => open(readingPage(d, i))}>
+            <span className="photo">
+              <img alt="" src={covers[art]} />
+            </span>
+            <span className="between">
+              <span>
+                <span className="kicker">{level(i)}</span>
+                <strong>{a[i].title}</strong>
+              </span>
+              {completed(i) ? <CheckCircle2 aria-label="Completed" /> : <ArrowUpRight size={20} />}
+            </span>
+          </button>
         ))}
+      </div>
+      <div className="course-list">
+        {a.map((l, i) =>
+          features.some(([id]) => id === i) ? null : (
+            <Row
+              key={i}
+              title={l.title}
+              aside={completed(i) ? <CheckCircle2 aria-label="Completed" /> : undefined}
+              sub={level(i)}
+              onClick={() => open(readingPage(d, i))}
+            />
+          ),
+        )}
       </div>
     </>
   )
@@ -192,7 +238,7 @@ export function Dialogue({ n }: { n: number }) {
             <h3>How would you reply?</h3>
             {[1, 3].map((i) => (
               <button key={i} className="choice" onClick={() => choose(i)}>
-                <strong>{lines[i].z}</strong>
+                <strong lang="zh-CN">{lines[i].z}</strong>
                 <small>{lines[i].en}</small>
               </button>
             ))}
@@ -230,7 +276,6 @@ const drills = [
   ['Timed challenge', 'timed', '12 sec per word'],
   ['Matching pairs', 'match'],
   ['Translate', 'translate', 'English to Chinese'],
-  ['Custom quiz', 'custom'],
   ['Dictation', 'dictate'],
   ['Pinyin typing', 'pinyin'],
   ['Tone pairs', 'tones'],
@@ -255,7 +300,7 @@ export function Practice() {
     errors = Object.keys(s.mistakes).length
   function start(k: string, title: string) {
     if (k === 'write') return open({ type: 'writing' })
-    if (k === 'custom' || k === 'sound' || k === 'match') return open({ type: k })
+    if (k === 'sound' || k === 'match') return open({ type: k })
     const pool =
       k === 'tones'
         ? words.filter((w) => w.z.length === 2 && w.p.split(' ').length === 2).map((w) => w.z)
@@ -269,8 +314,12 @@ export function Practice() {
     <>
       <div className="pagehead">
         <h1>Practice</h1>
+        <button className="link" onClick={() => open({ type: 'custom' })}>
+          <Plus size={18} />
+          Custom quiz
+        </button>
       </div>
-      <Shortcuts start={start} />
+      <Shortcuts start={start} bilingual />
       <div className="twocol">
         <div>
           <Section title="Review & quizzes" />
@@ -287,7 +336,7 @@ export function Practice() {
               sub={errors ? errors + ' to revisit' : undefined}
               onClick={() => open({ type: 'mistakes' })}
             />
-            {drills.slice(0, 5).map(([name, k, sub]) => (
+            {drills.slice(0, 4).map(([name, k, sub]) => (
               <Row key={k} title={name} sub={sub} onClick={() => start(k, name)} />
             ))}
           </div>
@@ -295,7 +344,7 @@ export function Practice() {
         <div>
           <Section title="Skill drills" />
           <div className="card rows">
-            {drills.slice(5).map(([name, k]) => (
+            {drills.slice(4).map(([name, k]) => (
               <Row key={k} title={name} onClick={() => start(k, name)} />
             ))}
           </div>

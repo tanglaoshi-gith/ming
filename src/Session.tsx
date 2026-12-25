@@ -19,7 +19,7 @@ import {
   type Word,
 } from './model'
 import { getState, save, useProfile } from './store'
-import { AudioButton, Phrase, Py, Recorder, Sheet, Start, useNav, useVoice } from './ui'
+import { AudioButton, Phrase, Py, Recorder, Sheet, Start, stopSpeech, useNav, useVoice } from './ui'
 import { Writer } from './Writing'
 
 export function Annotated({
@@ -47,7 +47,7 @@ export function Annotated({
       </div>
       {py && <Py p={line.p} />}
       {en && <p>{line.en}</p>}
-      <div className="flex flex-wrap gap-2 items-center">
+      <div className="reading-actions flex flex-wrap gap-2 items-center">
         <AudioButton z={line.z} />
         <AudioButton z={line.z} slow />
         <button className="chip" aria-pressed={py} onClick={() => showPy(!py)}>
@@ -224,7 +224,9 @@ function Exercise({
         <>
           <h3>{l.en}</h3>
           {kind === 'blank' && (
-            <div className="sentence">{'question' in set ? String(set.question) : ''}</div>
+            <div className="sentence" lang="zh-CN">
+              {'question' in set ? String(set.question) : ''}
+            </div>
           )}
         </>
       ) : aural && !result && audio ? (
@@ -290,6 +292,7 @@ function Exercise({
                 <button
                   disabled={!!result}
                   className="chip"
+                  lang="zh-CN"
                   key={i}
                   onClick={() => select(selected.filter((x) => x !== i))}
                 >
@@ -300,7 +303,7 @@ function Exercise({
               <small>Tap the words in order</small>
             )}
           </div>
-          <div className="chips justify-center">
+          <div className="chips justify-center" lang="zh-CN">
             {chunks.map((x, i) => (
               <button
                 key={i}
@@ -348,7 +351,10 @@ function Exercise({
           {!result && <button className="primary">Check answer</button>}
         </form>
       ) : (
-        <div className={kind === 'correct' ? 'options full' : 'options'}>
+        <div
+          className={kind === 'correct' ? 'options full' : 'options'}
+          lang={grammar || kind === 'translate' ? 'zh-CN' : undefined}
+        >
           {set.options.map((x) => (
             <button
               className={result ? (x === set.answer ? 'yes' : x === answer ? 'no' : '') : ''}
@@ -370,7 +376,7 @@ function Exercise({
             <b>{result === 1 ? (seconds === 0 ? 'Time’s up' : 'Incorrect') : 'Correct'}</b>
             {grammar && (
               <>
-                <h3>{l.z}</h3>
+                <h3 lang="zh-CN">{l.z}</h3>
                 <Py p={l.p} />
                 <p>{l.note}</p>
               </>
@@ -402,7 +408,7 @@ export function Session({ initial }: { initial: Run }) {
   const submitting = useRef(false)
   async function advance(g: Grade) {
     if (submitting.current) return
-    window.speechSynthesis?.cancel()
+    stopSpeech()
     const now = new Date()
     const next = { ...r, index: r.index + 1, right: r.right + Number(g > 1) }
     const s = score(getState(), t, g, r.placement, now)

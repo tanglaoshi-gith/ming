@@ -1,0 +1,150 @@
+import { useRef, useState } from 'react'
+import { ArrowRight, ChevronLeft, ChevronRight, Play } from 'lucide-react'
+import { dailyPlan, dialogues, run, stories, today } from './model'
+import { useProfile } from './store'
+import { useNav, type Page } from './ui'
+const river = new URL('./art/river.webp', import.meta.url).href
+const phone = new URL('./art/river-phone.webp', import.meta.url).href
+const tea = new URL('./art/tea.webp', import.meta.url).href
+const lane = new URL('./art/lane.webp', import.meta.url).href
+const study = new URL('./art/study.webp', import.meta.url).href
+
+export const covers = { tea, study, lane, river }
+export type Cover = keyof typeof covers
+
+export function readingPage(dialogue: boolean, n: number): Page {
+  return dialogue
+    ? { type: 'dialogue', n }
+    : { type: 'session', run: run(stories[n].title, [{ kind: 'read', n, z: '' }]) }
+}
+
+const featuredStory = 1
+const featuredDialogue = 8
+
+export function Features() {
+  const s = useProfile(),
+    { open } = useNav()
+  const resume = s.daily?.daily === today() && s.daily.index < s.daily.tasks.length ? s.daily : null
+  const items = [
+    {
+      art: 'river',
+      title: 'Daily practice',
+      label: new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
+      action: resume ? 'Resume session' : 'Start session',
+      detail: resume ? resume.index + 1 + ' / ' + resume.tasks.length : s.goal + ' min',
+      launch: () => open({ type: 'session', run: dailyPlan(s) }),
+    },
+    {
+      art: 'tea',
+      title: stories[featuredStory].title,
+      label: 'Story · Foundations',
+      action: 'Read story',
+      detail: '',
+      launch: () => open(readingPage(false, featuredStory)),
+    },
+    {
+      art: 'lane',
+      title: dialogues[featuredDialogue].title,
+      label: 'Dialogue · Everyday Mandarin',
+      action: 'Start dialogue',
+      detail: '',
+      launch: () => open(readingPage(true, featuredDialogue)),
+    },
+  ] as const
+  const [index, set] = useState(0)
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const change = (by: number) => set((current) => (current + by + items.length) % items.length)
+  const item = items[index]
+  return (
+    <section
+      className={'hero hero-' + item.art}
+      aria-label="Featured study"
+      aria-roledescription="carousel"
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault()
+          change(e.key === 'ArrowRight' ? 1 : -1)
+        }
+      }}
+      onTouchStart={(e) => {
+        const first = e.touches[0]
+        touch.current = e.touches.length === 1 ? { x: first.clientX, y: first.clientY } : null
+      }}
+      onTouchEnd={(e) => {
+        if (!touch.current) return
+        const dx = e.changedTouches[0].clientX - touch.current.x,
+          dy = e.changedTouches[0].clientY - touch.current.y
+        if (Math.abs(dx) > 50 && Math.abs(dx) > 1.6 * Math.abs(dy)) change(dx < 0 ? 1 : -1)
+        touch.current = null
+      }}
+      onTouchCancel={() => {
+        touch.current = null
+      }}
+    >
+      {items.map(({ art }, i) => (
+        <picture
+          className={'cover cover-' + art}
+          key={art}
+          data-selected={i === index}
+          aria-hidden="true"
+        >
+          {i === 0 && <source media="(max-width:670px)" srcSet={phone} />}
+          <img alt="" src={covers[art]} fetchPriority={i === 0 ? 'high' : 'low'} />
+        </picture>
+      ))}
+      <div className="hero-copy" aria-live="polite" aria-atomic="true">
+        <div className="hero-heading" key={item.title}>
+          {index === 0 ? (
+            <time className="kicker" dateTime={today()}>
+              {item.label}
+            </time>
+          ) : (
+            <span className="kicker">{item.label}</span>
+          )}
+          <h1>{item.title}</h1>
+        </div>
+        <button
+          className="launch"
+          aria-describedby={item.detail ? 'session-detail' : undefined}
+          onClick={item.launch}
+        >
+          {index === 0 && <Play size={14} fill="currentColor" aria-hidden="true" />}
+          {item.action}
+          {item.detail ? (
+            <span id="session-detail" aria-hidden="true">
+              {item.detail}
+            </span>
+          ) : (
+            <ArrowRight size={17} aria-hidden="true" />
+          )}
+        </button>
+      </div>
+      <div className="paging">
+        <div className="page-marks">
+          {items.map((it, i) => (
+            <button
+              type="button"
+              key={it.art}
+              onClick={() => set(i)}
+              aria-label={'Feature ' + (i + 1) + ', ' + it.title}
+              aria-pressed={i === index}
+            />
+          ))}
+        </div>
+        <div className="page-arrows">
+          <button
+            type="button"
+            aria-label="Previous feature"
+            className="round"
+            onClick={() => change(-1)}
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <button type="button" aria-label="Next feature" className="round" onClick={() => change(1)}>
+            <ChevronRight size={20} />
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}

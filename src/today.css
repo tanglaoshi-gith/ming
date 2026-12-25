@@ -1,0 +1,607 @@
+/* A photograph, a title and one study action. */
+.page-today {
+  padding-top: 0;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(345px, 28.8vw, 412px);
+  padding: 55px 6% 72px;
+  background: #22251e;
+  color: #fffef9;
+  border-radius: var(--radius);
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  box-shadow: 0 10px 24px -16px #211d1540;
+}
+.cover,
+.hero::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+.cover {
+  opacity: 0;
+  transition: opacity 0.62s var(--ease);
+}
+.cover[data-selected='true'] {
+  opacity: 1;
+}
+.cover img,
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.cover-river img {
+  object-position: 68% 46%;
+}
+.cover-lane img {
+  object-position: 62% 61%;
+}
+.cover-tea img {
+  object-position: 62% 50%;
+}
+.hero::after {
+  content: '';
+  background:
+    linear-gradient(90deg, rgba(13, 17, 14, 0.55), rgba(21, 23, 17, 0.24) 37%, transparent 69%),
+    linear-gradient(0deg, #10130e32, transparent 29%);
+}
+.hero-copy {
+  position: relative;
+  max-width: 90%;
+}
+.hero-heading {
+  text-shadow: 0 1px 9px #080c0a44;
+}
+.hero .kicker {
+  display: block;
+  color: #f1e7d3;
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0.16em;
+}
+.hero h1 {
+  font: 355 clamp(53px, 6.1vw, 88px)/1 var(--display);
+  letter-spacing: -0.022em;
+  margin: 22px 0 29px;
+}
+.launch {
+  background: #fcfbf6;
+  color: #1e211f;
+  gap: 12px;
+  border-radius: 40px;
+  padding-inline: 23px 26px;
+  font-weight: 555;
+  box-shadow: 0 4px 16px #16150c12;
+}
+.launch span {
+  border-left: 1px solid #22231f40;
+  padding-left: 16px;
+  margin-left: 3px;
+  font-size: 14px;
+  font-weight: 440;
+  color: #53554f;
+}
+.paging {
+  position: absolute;
+  bottom: 22px;
+  left: calc(6% - 13px);
+  right: 27px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.page-marks,
+.page-arrows {
+  display: flex;
+  align-items: center;
+}
+.page-marks button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 44px;
+}
+.page-marks button::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 20px;
+  background: #ffffffe0;
+  opacity: 0.65;
+  transition:
+    width 0.34s var(--ease),
+    opacity 0.34s;
+}
+.page-marks button[aria-pressed='true']::before {
+  width: 23px;
+  opacity: 1;
+}
+.page-arrows {
+  gap: 10px;
+}
+.page-arrows .round {
+  background: #14161157;
+  color: #fff;
+  border: 1px solid #ffffff73;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.hero :focus-visible {
+  outline-color: white;
+}
+.quick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  padding-block: 22px;
+}
+.shortcut {
+  position: relative;
+  justify-content: center;
+  gap: 15px;
+  min-height: 74px;
+  font-size: 17px;
+  font-weight: 510;
+  letter-spacing: -0.02em;
+}
+.shortcut + .shortcut::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 32px;
+  background: var(--line);
+}
+.practice-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  color: var(--accent);
+  background: var(--quiet);
+  border-radius: 50%;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    transform 0.4s var(--ease);
+}
+.practice-icon svg {
+  stroke-width: 1.45;
+}
+.homegrid {
+  display: grid;
+  grid-template-columns: 1.24fr 1fr;
+  margin: 42px 0 52px;
+  --gutter: clamp(30px, 4vw, 60px);
+}
+.homegrid .between {
+  min-height: 44px;
+}
+.homegrid h2,
+.week-link h2,
+.page-practice .section,
+.page-progress h2 {
+  font: 420 clamp(29px, 2.4vw, 36px)/1.12 var(--display);
+  letter-spacing: -0.022em;
+  padding-top: 0.11em;
+}
+.learncard {
+  padding-right: var(--gutter);
+}
+.learncard .row {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding: 14px 0;
+  min-height: 48px;
+}
+.learncard .link {
+  min-height: 44px;
+  font-size: 14px;
+  gap: 7px;
+}
+.lesson-preview {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 43% 1fr;
+  gap: clamp(20px, 2.2vw, 34px);
+  text-align: left;
+  margin-top: 21px;
+}
+.photo {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background: var(--quiet);
+  border-radius: 14px;
+  isolation: isolate;
+}
+.photo img {
+  position: absolute;
+  inset: 0;
+  object-position: 68% 50%;
+  transition: transform 0.75s var(--ease);
+}
+.lesson-preview .photo {
+  min-height: 168px;
+}
+.preview-text {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 0;
+}
+.preview-text strong {
+  font: 425 clamp(25px, 2.05vw, 32px)/1.1 var(--display);
+  letter-spacing: -0.022em;
+  margin-top: 5px;
+  text-wrap: balance;
+}
+.lesson-sample {
+  font-family: var(--han);
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.6;
+}
+.preview-text svg {
+  margin-top: 6px;
+  color: var(--accent);
+  transition: transform 0.38s var(--ease);
+}
+.wordday {
+  padding-left: var(--gutter);
+  border-left: 1px solid var(--line);
+}
+.inline-controls {
+  margin-right: -9px;
+  gap: 4px;
+}
+.inline-controls .round {
+  background: none;
+  color: var(--ink);
+}
+.inline-controls .round[aria-pressed='true'] {
+  color: var(--accent);
+}
+.daily-word {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.1vw, 32px);
+  margin: 20px 0;
+  text-align: left;
+  width: 100%;
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+.word {
+  font: 480 clamp(52px, 5vw, 74px)/1.12 var(--han);
+  letter-spacing: 0.02em;
+}
+.definition {
+  display: grid;
+  gap: 5px;
+  font-weight: 440;
+  font-size: 16px;
+  flex: 1 0 120px;
+}
+.definition .py {
+  font-weight: 480;
+  font-size: 20px;
+}
+.example {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  padding-top: 16px;
+  width: 100%;
+}
+.example strong {
+  font: 480 19px/1.35 var(--han);
+  letter-spacing: 0.03em;
+}
+.example svg {
+  color: var(--accent);
+}
+.week-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 36px;
+  border-top: 1px solid var(--line);
+  padding-top: 35px;
+}
+.week-link h2 {
+  white-space: nowrap;
+}
+.week-link .week {
+  max-width: 610px;
+}
+.week-link > svg {
+  color: var(--muted);
+}
+@media (hover: hover) {
+  .page-arrows button:hover {
+    background: #242824a6;
+  }
+  .page-marks button:hover::before {
+    opacity: 1;
+  }
+  .shortcut:hover .practice-icon {
+    background: var(--tint);
+    transform: translateY(-3px);
+  }
+  button:hover .photo img {
+    transform: scale(1.035);
+  }
+  .lesson-preview:hover svg {
+    transform: translateX(5px);
+  }
+  .example:hover,
+  .daily-word:hover,
+  .week-link:hover {
+    color: var(--accent);
+  }
+}
+@media (max-width: 1060px) {
+  .homegrid {
+    grid-template-columns: 1.1fr 1fr;
+    --gutter: 28px;
+  }
+  .lesson-preview {
+    grid-template-columns: 40% 1fr;
+    gap: 19px;
+  }
+  .preview-text .kicker {
+    letter-spacing: 0.07em;
+    font-size: 11px;
+  }
+  .shortcut {
+    font-size: 16px;
+    gap: 10px;
+  }
+}
+@media (max-width: 880px) {
+  .hero {
+    min-height: 330px;
+  }
+  .homegrid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    margin: 32px 0;
+  }
+  .wordday {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 24px 0 0;
+  }
+  .lesson-preview {
+    grid-template-columns: 40% 1fr;
+    gap: 25px;
+    margin-top: 12px;
+  }
+  .word {
+    font-size: 62px;
+  }
+  .quick {
+    padding-block: 15px;
+  }
+  .shortcut {
+    font-size: 15px;
+  }
+  .practice-icon {
+    width: 44px;
+    height: 44px;
+  }
+  .week-link {
+    padding-top: 24px;
+  }
+}
+@media (max-width: 670px) {
+  .hero {
+    min-height: clamp(317px, 89vw, 414px);
+    padding: 36px 7% 72px;
+  }
+  .hero::after {
+    background:
+      linear-gradient(90deg, #0e140ecc, #14181230 76%, #1116110a),
+      linear-gradient(0deg, #10130e33, transparent 30%);
+  }
+  .hero-copy {
+    max-width: 100%;
+  }
+  .hero .kicker {
+    font-size: 10px;
+    letter-spacing: 0.11em;
+  }
+  .hero h1 {
+    font-size: clamp(36px, 11.9vw, 59px);
+    margin: 18px 0 25px;
+    line-height: 1.03;
+  }
+  .hero::after {
+    background-color: #11170f30;
+  }
+  .hero-river::after {
+    background:
+      linear-gradient(180deg, #10170f18, #10170f56 39%, transparent 68%),
+      linear-gradient(90deg, #10150fd0, #14191024 96%);
+  }
+  .hero-lane h1 {
+    font-size: clamp(33px, 10.4vw, 56px);
+  }
+  .cover-river img {
+    object-position: 60% 60%;
+  }
+  .cover-lane img {
+    object-position: 68% 50%;
+  }
+  .launch {
+    min-height: 48px;
+    gap: 9px;
+    font-size: 15px;
+    padding-inline: 18px;
+  }
+  .launch span {
+    font-size: 13px;
+    padding-left: 11px;
+  }
+  .launch svg {
+    width: 12px;
+  }
+  .paging {
+    left: calc(7% - 10px);
+    bottom: 7px;
+    right: auto;
+  }
+  .page-arrows {
+    display: none;
+  }
+  .page-marks button {
+    width: 34px;
+  }
+  .quick {
+    padding: 17px 0 20px;
+  }
+  .shortcut {
+    flex-direction: column;
+    gap: 8px;
+    font-size: clamp(12.5px, 3.55vw, 15px);
+  }
+  .shortcut + .shortcut::before {
+    display: none;
+  }
+  .practice-icon {
+    width: 46px;
+    height: 46px;
+  }
+  .practice-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+  .homegrid {
+    margin: 20px 0 29px;
+  }
+  .homegrid h2,
+  .week-link h2,
+  .page-practice .section,
+  .page-progress h2 {
+    font-size: 28px;
+  }
+  .learncard .link {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .lesson-preview {
+    grid-template-columns: 36% 1fr;
+    gap: 20px;
+  }
+  .lesson-preview .photo {
+    min-height: 132px;
+    border-radius: 12px;
+  }
+  .preview-text {
+    padding: 4px 0;
+    gap: 6px;
+  }
+  .preview-text .kicker {
+    font-size: 10px;
+  }
+  .preview-text strong {
+    font-size: 23px;
+  }
+  .lesson-sample {
+    font-size: 15px;
+  }
+  .preview-text svg {
+    height: 17px;
+    width: 21px;
+  }
+  .daily-word {
+    margin: 14px 0 20px;
+    gap: 22px;
+  }
+  .wordday {
+    padding-top: 20px;
+  }
+  .definition {
+    font-size: 15px;
+  }
+  .definition .py {
+    font-size: 18px;
+  }
+  .word {
+    font-size: clamp(46px, 14vw, 62px);
+  }
+  .inline-controls {
+    gap: 0;
+  }
+  .week-link {
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+  .week-link .week {
+    order: 1;
+  }
+}
+@media (max-width: 370px) {
+  .hero {
+    padding-inline: 6%;
+    min-height: 287px;
+  }
+  .hero h1 {
+    font-size: 11.5vw;
+  }
+  .hero-lane h1 {
+    font-size: 10.1vw;
+  }
+  .shortcut {
+    font-size: 12px;
+  }
+  .lesson-preview {
+    gap: 15px;
+  }
+  .preview-text strong {
+    font-size: 22px;
+  }
+  .homegrid h2 {
+    font-size: 25px;
+  }
+  .preview-text .kicker {
+    letter-spacing: 0.035em;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .hero {
+    min-height: 250px;
+    padding-block: 35px 67px;
+  }
+  .paging {
+    bottom: 10px;
+  }
+  .hero h1 {
+    margin: 12px 0 18px;
+    font-size: 46px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-heading {
+    animation: rise 0.45s var(--ease);
+  }
+  .page-today .quick {
+    animation: rise 0.44s 0.04s backwards;
+  }
+  .homegrid {
+    animation: rise 0.48s 0.08s backwards;
+  }
+}

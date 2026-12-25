@@ -68,7 +68,12 @@ export function Match() {
         <div className="pairs">
           {pairs.map((z, i) => (
             <div className="contents" key={z}>
-              <button disabled={done.includes(z)} aria-pressed={selected === z} onClick={() => pick(z)}>
+              <button
+                lang="zh-CN"
+                disabled={done.includes(z)}
+                aria-pressed={selected === z}
+                onClick={() => pick(z)}
+              >
                 {z}
               </button>
               <button disabled={done.includes(right[i])} onClick={() => selected && check(right[i])}>

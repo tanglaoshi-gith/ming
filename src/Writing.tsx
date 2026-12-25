@@ -116,11 +116,11 @@ export function Writer({ z, complete }: { z: string; complete: (ok: boolean) => 
           showCharacter: false,
           showOutline: !memory,
           charDataLoader: (_, ok) => ok(data[z]),
-          strokeColor: '#22523e',
-          radicalColor: '#ae6338',
-          outlineColor: '#d8dfd8',
-          drawingColor: '#22523e',
-          highlightColor: '#599682',
+          strokeColor: '#252722',
+          radicalColor: '#946938',
+          outlineColor: '#dfdcd2',
+          drawingColor: '#252722',
+          highlightColor: '#998665',
           showHintAfterMisses: 2,
         })
         writer.current = w

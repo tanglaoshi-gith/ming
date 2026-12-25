@@ -46,7 +46,14 @@ test('text navigation, practice labels and optional help', async ({ page }) => {
   await click(page, 'Close')
   await click(page, 'Practice')
   const quick = page.getByRole('group', { name: 'Practice' })
-  await expect(quick.getByRole('button')).toHaveText(['Flashcards', 'Listening', 'Speaking', 'Writing'])
+  await expect(quick.locator('.activity-label')).toHaveText([
+    'Flashcards',
+    'Listening',
+    'Speaking',
+    'Writing',
+  ])
+  await expect(quick.locator('.practice-glyph')).toHaveText(['闪卡', '听力', '口语', '书写'])
+  await expect(quick.getByRole('button', { name: 'Speaking' })).toHaveAccessibleDescription('口语')
   for (const mode of ['Listening', 'Speaking', 'Flashcards']) {
     await click(page, mode)
     await expect(page.getByRole('dialog', { name: mode })).toBeVisible()
@@ -67,19 +74,25 @@ test('offline start, session resume, dictionary and writing assets', async ({ pa
   for (const name of ['Flashcards', 'Listening', 'Speaking', 'Writing']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
   }
-  // Confirm that both the scenery and the title font are available offline.
-  const expectedArt = page.viewportSize()!.width <= 670 ? 'alpine' : 'summit'
-  const url = await page
-    .locator('.scenery')
-    .evaluate((el) => getComputedStyle(el).backgroundImage.match(/url\(["']?([^)"']+)/)?.[1])
-  expect(url).toContain(expectedArt)
-  const fonts = await page.evaluate(async (src) => {
-    const image = new Image()
-    image.src = src!
-    await image.decode()
-    return (await document.fonts.load('400 50px "Newsreader Variable"', 'Daily practice')).length
-  }, url)
-  expect(fonts).toBeGreaterThan(0)
+  // Decode the responsive cover and secondary artwork with the network disabled.
+  const art = await page.locator('main img').evaluateAll(async (images) =>
+    Promise.all(
+      images.map(async (img) => {
+        const photo = img as HTMLImageElement
+        await photo.decode()
+        return photo.currentSrc
+      }),
+    ),
+  )
+  expect(art).toHaveLength(4)
+  expect(art[0]).toMatch(page.viewportSize()!.width <= 670 ? /river-phone-/ : /river-(?!phone)/)
+  const fonts = await page.evaluate(async () =>
+    Promise.all([
+      document.fonts.load('400 50px "Newsreader Variable"', 'Daily practice'),
+      document.fonts.load('480 60px "Ming Serif SC"', '你好'),
+    ]).then((groups) => groups.map((group) => group.length)),
+  )
+  expect(fonts.every((count) => count > 0)).toBe(true)
   await expect(
     page.getByRole('button', { name: 'Resume session', exact: true }),
   ).toHaveAccessibleDescription(/^2 \/ /)
@@ -108,6 +121,67 @@ test('offline start, session resume, dictionary and writing assets', async ({ pa
   await expect(page.getByText(/Character complete/)).toBeVisible()
   await click(page, 'Continue')
   await expect(page.getByText('Session complete')).toBeVisible()
+})
+test('featured stories, dialogues, word collections and progress', async ({ page }) => {
+  const two = page.getByRole('button', { name: 'Feature 2, Two cups' })
+  await two.click()
+  await expect(page.getByRole('heading', { name: 'Two cups' })).toBeVisible()
+  await click(page, 'Read story')
+  await expect(page.getByRole('dialog', { name: 'Two cups' }).locator('.reading')).toBeVisible()
+  await click(page, 'Close')
+  await two.press('ArrowRight')
+  await click(page, 'Start dialogue')
+  await expect(page.getByRole('dialog', { name: 'Rainy morning' })).toBeVisible()
+  await click(page, 'Close')
+  await click(page, 'Feature 1, Daily practice')
+  await expect(page.getByRole('button', { name: 'Start session' })).toBeVisible()
+  await click(page, 'Library')
+  await click(page, 'Travel')
+  await expect(page.locator('.lexicon .row').first()).toBeVisible()
+  await expect(page.getByText('你好', { exact: true })).toHaveCount(0)
+  await page.getByLabel('Search dictionary').fill('你好')
+  await expect(page.getByText('你好', { exact: true })).toBeVisible()
+  await page.getByLabel('Search dictionary').clear()
+  await expect(page.getByRole('button', { name: 'Travel', pressed: true })).toBeInViewport({
+    ratio: 0.99,
+  })
+  await click(page, 'Progress')
+  const calendar = page.locator('.calendar button')
+  await expect(calendar).toHaveCount(28)
+  await calendar.first().click()
+  await expect(calendar.first()).toHaveAttribute('aria-pressed', 'true')
+  await expect(calendar.last()).toHaveAttribute('aria-pressed', 'false')
+})
+test('playback feedback follows the active voice, including interruption', async ({ page }) => {
+  // No local voice or microphone is required by the test environment.
+  await page.evaluate(() => {
+    class Voice extends EventTarget {
+      getVoices() {
+        return [{ localService: true, lang: 'zh-CN' }]
+      }
+      cancel() {}
+      speak(u: SpeechSynthesisUtterance) {
+        u.onstart?.call(u, new Event('start') as SpeechSynthesisEvent)
+        window.addEventListener(
+          'finish-test-audio',
+          () => u.onend?.call(u, new Event('end') as SpeechSynthesisEvent),
+          { once: true },
+        )
+      }
+    }
+    Object.defineProperty(window, 'speechSynthesis', { value: new Voice() })
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class {} })
+  })
+  await click(page, 'Start session')
+  const normal = page.getByRole('dialog').getByRole('button', { name: 'Play pronunciation' })
+  const slow = page.getByRole('dialog').getByRole('button', { name: 'Play slowly' })
+  await normal.click()
+  await expect(normal).toHaveAttribute('data-playing', 'true')
+  await slow.click()
+  await expect(normal).not.toHaveAttribute('data-playing')
+  await expect(slow).toHaveAttribute('data-playing', 'true')
+  await page.evaluate(() => window.dispatchEvent(new Event('finish-test-audio')))
+  await expect(slow).not.toHaveAttribute('data-playing')
 })
 test('complete short daily plan, save and restore history', async ({ page }) => {
   await click(page, 'Settings')

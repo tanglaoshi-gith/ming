@@ -111,6 +111,17 @@ function CSV({ list }: { list: Word[] }) {
     </div>
   )
 }
+// Browse subsets of the existing course. Dictionary searches always use the full index.
+const topics: { name: string; lessons: number[] }[] = [
+  { name: 'All words', lessons: [] },
+  { name: 'Introductions', lessons: [0, 1, 2] },
+  { name: 'Food & drink', lessons: [8, 9, 19, 31, 47] },
+  { name: 'Travel', lessons: [12, 13, 22, 23, 33, 34] },
+  { name: 'Home', lessons: [10, 11, 36, 37] },
+  { name: 'Work', lessons: [27, 42, 43, 44] },
+  { name: 'Time', lessons: [4, 5, 18] },
+]
+const collections = topics.map((topic) => words.filter((w) => topic.lessons.includes(w.lesson)))
 export function Library() {
   const s = useProfile(),
     { open } = useNav(),
@@ -120,7 +131,20 @@ export function Library() {
   const [dict, load] = useState<Entry[]>([]),
     [error, fail] = useState(false),
     [limit, more] = useState(40)
-  const [list, choose] = useState('Saved')
+  const [list, choose] = useState('Saved'),
+    [topic, pick] = useState(0)
+  const activeTopic = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const button = activeTopic.current
+    const strip = button?.parentElement
+    if (!button || !strip) return
+    // Keep the selected topic in view when a search clears, without moving the page.
+    if (
+      button.offsetLeft < strip.scrollLeft ||
+      button.offsetLeft + button.offsetWidth > strip.scrollLeft + strip.clientWidth
+    )
+      strip.scrollLeft = button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2
+  }, [tab, topic, query])
   useEffect(() => {
     const t = setTimeout(() => {
       search(q.trim())
@@ -143,7 +167,15 @@ export function Library() {
     Known: s.known,
     ...Object.fromEntries(Object.entries(s.lists).map(([k, a]) => ['List · ' + k, a])),
   }
-  const a = tab === 0 ? results : tab === 1 ? (choices[list] ?? []).map((z) => wordFor(s, z)) : s.custom
+  const browse = !query && topic > 0
+  const a =
+    tab === 0
+      ? browse
+        ? collections[topic]
+        : results
+      : tab === 1
+        ? (choices[list] ?? []).map((z) => wordFor(s, z))
+        : s.custom
   return (
     <>
       <div className="pagehead">
@@ -154,84 +186,100 @@ export function Library() {
         </button>
       </div>
       <Segments labels={['Dictionary', 'Lists', 'My words', 'Reading']} value={tab} set={show} />
-      {tab === 3 ? (
-        <ReadingList dialoguesTab={false} />
-      ) : (
-        <>
-          {tab === 0 ? (
-            <>
-              <label className="search">
-                <Search size={20} />
-                <input
-                  aria-label="Search dictionary"
-                  type="search"
-                  value={q}
-                  placeholder="Chinese, pinyin or English"
-                  onChange={(e) => set(e.target.value)}
-                />
-              </label>
-              {query && (error || !dict.length) && (
-                <small className="my-4" role="status">
-                  {error ? 'Offline dictionary unavailable' : 'Searching…'}
-                </small>
-              )}
-            </>
-          ) : (
-            <>
-              {tab === 1 ? (
-                <select
-                  aria-label="List"
-                  className="my-5"
-                  value={list}
-                  onChange={(e) => choose(e.target.value)}
-                >
-                  {Object.keys(choices).map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
-                </select>
-              ) : (
-                <p className="my-5">CSV columns · Chinese, pinyin, English</p>
-              )}
-              <div className="flex flex-wrap gap-3 mb-5">
-                <CSV list={a} />
-                {a.length > 0 && (
-                  <Start
-                    onClick={() =>
-                      open({
-                        type: 'session',
-                        run: run(
-                          'My cards',
-                          a.map((w) => ({ kind: 'flash', z: w.z })),
-                        ),
-                      })
-                    }
-                  >
-                    Practise list
-                  </Start>
+      <div key={tab} className="tab-content">
+        {tab === 3 ? (
+          <ReadingList dialoguesTab={false} />
+        ) : (
+          <>
+            {tab === 0 ? (
+              <>
+                <label className="search">
+                  <Search size={20} />
+                  <input
+                    aria-label="Search dictionary"
+                    type="search"
+                    value={q}
+                    placeholder="Chinese, pinyin or English"
+                    onChange={(e) => set(e.target.value)}
+                  />
+                </label>
+                {!query && (
+                  <div className="topics" role="group" aria-label="Course collections">
+                    {topics.map(({ name }, i) => (
+                      <button
+                        key={name}
+                        ref={topic === i ? activeTopic : undefined}
+                        aria-pressed={topic === i}
+                        onClick={() => pick(i)}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
                 )}
-              </div>
-            </>
-          )}
-          <div className="card rows mt-5">
-            {a.length ? (
-              a.map((w) => <WordRow key={w.z} w={w} />)
-            ) : tab === 0 && query && !dict.length && !error ? null : (
-              <p className="p-5">
-                {tab === 0
-                  ? 'No matches.'
-                  : tab === 1
-                    ? 'Open a word to save it to a list.'
-                    : 'Add a word or import a CSV.'}
-              </p>
+                {query && (error || !dict.length) && (
+                  <small className="my-4" role="status">
+                    {error ? 'Offline dictionary unavailable' : 'Searching…'}
+                  </small>
+                )}
+              </>
+            ) : (
+              <>
+                {tab === 1 ? (
+                  <select
+                    aria-label="List"
+                    className="my-5"
+                    value={list}
+                    onChange={(e) => choose(e.target.value)}
+                  >
+                    {Object.keys(choices).map((k) => (
+                      <option key={k}>{k}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <p className="my-5">CSV columns · Chinese, pinyin, English</p>
+                )}
+                <div className="flex flex-wrap gap-3 mb-5">
+                  <CSV list={a} />
+                  {a.length > 0 && (
+                    <Start
+                      onClick={() =>
+                        open({
+                          type: 'session',
+                          run: run(
+                            'My cards',
+                            a.map((w) => ({ kind: 'flash', z: w.z })),
+                          ),
+                        })
+                      }
+                    >
+                      Practise list
+                    </Start>
+                  )}
+                </div>
+              </>
             )}
-          </div>
-          {tab === 0 && results.length === limit && (
-            <button className="secondary my-4" onClick={() => more(limit + 40)}>
-              Show more
-            </button>
-          )}
-        </>
-      )}
+            <div className="card rows lexicon mt-5">
+              {a.length ? (
+                a.map((w) => <WordRow key={w.z} w={w} />)
+              ) : tab === 0 && query && !dict.length && !error ? null : (
+                <p className="p-5">
+                  {tab === 0
+                    ? 'No matches.'
+                    : tab === 1
+                      ? 'Open a word to save it to a list.'
+                      : 'Add a word or import a CSV.'}
+                </p>
+              )}
+            </div>
+            {tab === 0 && !browse && results.length === limit && (
+              <button className="secondary my-4" onClick={() => more(limit + 40)}>
+                Show more
+              </button>
+            )}
+          </>
+        )}
+      </div>
     </>
   )
 }

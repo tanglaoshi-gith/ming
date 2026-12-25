@@ -4,9 +4,11 @@ import { Settings as Gear } from 'lucide-react'
 import '@fontsource-variable/newsreader/standard.css'
 import '@fontsource-variable/dm-sans'
 import './styles.css'
+import './today.css'
+import './study.css'
 import { activity, initialize, useProfile } from './store'
 import { Navigation, type Tab, type Page } from './ui'
-import { Home, Progress, Level } from './Home'
+import { Home, Progress, Level, DailyMeter } from './Home'
 import { Learn, Practice, Lesson, Dialogue, Custom } from './Course'
 import { Library, WordDetail, AddWord, Settings } from './Library'
 import { Mistakes, Match, Sounds } from './Drills'
@@ -127,21 +129,16 @@ function App() {
         .querySelector('meta[name=theme-color]')
         ?.setAttribute(
           'content',
-          tab === 'Today'
-            ? '#232628'
-            : document.documentElement.dataset.theme === 'dark'
-              ? '#171817'
-              : '#f7f6f2',
+          document.documentElement.dataset.theme === 'dark' ? '#181916' : '#faf9f5',
         )
     }
     apply()
     media.addEventListener('change', apply)
     return () => media.removeEventListener('change', apply)
-  }, [s.theme, tab])
+  }, [s.theme])
   return (
     <Navigation.Provider value={{ open, back, go, offline }}>
       <div className={tab === 'Today' ? 'app landing' : 'app inside'}>
-        <div className="scenery" aria-hidden="true" />
         <header>
           <div className="top">
             <button className="brand" onClick={() => go('Today')}>
@@ -154,7 +151,7 @@ function App() {
                   strokeLinecap="round"
                 />
               </svg>
-              Ming
+              <span>Ming</span>
             </button>
             <nav aria-label="Main">
               {tabs.map(([name]) => (
@@ -167,13 +164,16 @@ function App() {
                 </button>
               ))}
             </nav>
-            <button
-              className="round clear"
-              aria-label="Settings"
-              onClick={() => open({ type: 'settings' })}
-            >
-              <Gear size={22} />
-            </button>
+            <div className="tools">
+              <DailyMeter />
+              <button
+                className="round clear"
+                aria-label="Settings"
+                onClick={() => open({ type: 'settings' })}
+              >
+                <Gear size={21} />
+              </button>
+            </div>
           </div>
         </header>
         <main key={tab} className={'page-' + tab.toLowerCase()}>

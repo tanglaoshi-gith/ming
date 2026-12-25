@@ -17,7 +17,7 @@ For the deployed edition, open [Ming](https://tanglaoshi-gith.github.io/ming/) a
 **On iPhone**
 
 1. Open that HTTPS link in Safari. Tap **Share → Add to Home Screen**, turn on **Open as Web App** if shown, then tap **Add**.
-2. Launch **Ming from the new icon** while online. Open the gear and wait for **Ready offline**. The first download includes around 13 MB of uncompressed files. Start studying in this installation, since Safari tabs and standalone installations can have separate storage.
+2. Launch **Ming from the new icon** while online. Open the gear and wait for **Ready offline**. The first download includes around 14 MB of uncompressed files. Start studying in this installation, since Safari tabs and standalone installations can have separate storage.
 3. In Settings, test **Mandarin voice** with the speaker button. If the voice is unavailable, open **Audio help** for setup instructions. Web speech availability depends on the device. Practice remains usable with text when no local voice is exposed. To compare your speech, allow microphone access when choosing Record. Recordings disappear on leaving the exercise.
 4. Choose **Find your level** on Today. Complete the 12 questions or choose a starting lesson. Start a daily session. Use **Settings → Export backup** regularly and before removing Ming, clearing website data, changing URL or switching phones. Import the JSON in **Restore backup** to replace local data. Browser storage can be evicted.
 
@@ -27,10 +27,12 @@ Try airplane mode after opening from the icon. Reopen Ming, search 海豚 in Lib
 
 ## Study features
 
+Swipe the photograph on Today to switch between daily practice, a story and a dialogue. You can also use the controls along the bottom of the photograph or the left and right arrow keys when a control has focus. The daily minute counter opens Progress. Select a date to review that day's practice.
+
 - **Today** builds a session from due reviews, errors, new vocabulary, audio, grammar, reading and handwriting. Duration is an estimate. Only active time counts toward the daily minutes goal. Answers count toward a local-day streak.
 - **Learn** has 60 lessons in six units, 17 words each, 60 grammar explanations with exercises, 20 graded readings and 30 short dialogues with two paths each. Lessons remain accessible after placement. Course estimates are informal.
 - **Practice** includes separate FSRS queues for recognition, recall and handwriting. Missed questions go to the notebook. A correct retry removes the entry. Speaking uses self-assessment. Replay, compare and rate yourself. No AI or automatic pronunciation scoring.
-- **Library** supports simplified and traditional search, English and pinyin including `ni3 hao3`. Tap a word to save it, mark it known, or build lists. Dictionary entries with the same simplified form share a card. See word details for other readings. CSV import uses UTF-8, three comma-separated columns and an optional `Chinese,Pinyin,English` header. Existing simplified forms are skipped.
+- **Library** groups course words by topic. Searches always use the full dictionary and support simplified and traditional Chinese, English and pinyin including `ni3 hao3`. Tap a word to save it, mark it known, or build lists. Dictionary entries with the same simplified form share a card. See word details for other readings. CSV import uses UTF-8, three comma-separated columns and an optional `Chinese,Pinyin,English` header. Existing simplified forms are skipped.
 - **Progress** tracks active days, skills, long review intervals, course completion and weekly goals. Self-ratings are included. No cloud sync.
 
 ## Development
@@ -55,4 +57,4 @@ Open the URL Vite prints. The service worker is enabled only on the built site u
 
 - [CC-CEDICT via MDBG](https://www.mdbg.net/chinese/dictionary?page=cedict), 25 December 2026 snapshot, contributed by the CC-CEDICT community and based on Paul Denisowski's CEDICT. The dictionary is converted to JSON, tone marks and reformatted definitions. The dictionary and its adaptations including dictionary-derived annotations remain [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The original compressed data is in content/cedict.gz.
 - [Hanzi Writer](https://hanziwriter.org/) and [Hanzi Writer Data](https://github.com/chanind/hanzi-writer-data), from Make Me a Hanzi and Arphic fonts. The combined course subset is freely redistributable under the Arphic Public License, © 1999 Arphic Technology Co., Ltd. No warranty. The build includes the original license in data/ARPHICPL.TXT.
-- Pinyin generated with pinyin-pro and editorial overrides. DM Sans via Fontsource. The build includes third-party notices under data/licenses.txt. No CDN is needed at runtime.
+- Pinyin generated with pinyin-pro and editorial overrides. DM Sans and Newsreader via Fontsource. See the [Noto Serif SC subset](src/type/README.md) and [generated photography and prompts](src/art/README.md). The build includes third-party notices under data/licenses.txt. No CDN is needed at runtime.

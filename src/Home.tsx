@@ -4,6 +4,7 @@ import {
   Bookmark,
   Check,
   ChevronRight,
+  ArrowUpRight,
   Headphones,
   Layers,
   AudioLines,
@@ -11,7 +12,6 @@ import {
 } from 'lucide-react'
 import {
   accuracy,
-  dailyPlan,
   due,
   emptyDay,
   lessons,
@@ -30,7 +30,8 @@ import {
   type Profile,
 } from './model'
 import { save, useProfile } from './store'
-import { AudioButton, Py, Row, Section, Sheet, Start, useNav } from './ui'
+import { AudioButton, Py, Row, Sheet, Start, useNav } from './ui'
+import { covers, Features } from './Features'
 
 export function Level() {
   const s = useProfile(),
@@ -90,80 +91,115 @@ export function Week({ s }: { s: Profile }) {
     </div>
   )
 }
-function DailyGoal() {
+export function DailyMeter() {
   const s = useProfile(),
-    day = s.days[today()] ?? emptyDay(),
     { go } = useNav()
-  const pct = Math.min(100, Math.floor((day.seconds / (s.goal * 60)) * 100))
+  const seconds = s.days[today()]?.seconds ?? 0,
+    minutes = Math.floor(seconds / 60)
+  const pct = Math.min(100, (seconds / (s.goal * 60)) * 100)
   return (
     <button
-      className="card goal"
-      aria-label={'View progress, ' + Math.floor(day.seconds / 60) + ' of ' + s.goal + ' minutes today'}
+      className="daily-meter"
       onClick={() => go('Progress')}
+      aria-label={'View progress, ' + minutes + ' of ' + s.goal + ' minutes today'}
     >
-      <div className="between">
-        <h2>Daily goal</h2>
-        <ChevronRight size={19} />
-      </div>
-      <div className="minutes">
-        {Math.floor(day.seconds / 60)} <span>/ {s.goal} min</span>
-      </div>
-      <progress aria-hidden="true" max={100} value={pct} />
-      <Week s={s} />
+      <svg viewBox="0 0 32 32" width={26} height={26} aria-hidden="true" fill="none">
+        <circle cx="16" cy="16" r="13" stroke="var(--track)" strokeWidth="2.8" />
+        <circle
+          cx="16"
+          cy="16"
+          r="13"
+          stroke="currentColor"
+          strokeWidth="2.8"
+          pathLength={100}
+          strokeDasharray={pct + ' 100'}
+          strokeLinecap={pct ? 'round' : 'butt'}
+          transform="rotate(-90 16 16)"
+        />
+        {pct === 100 && <path d="M10 16l4 4 8-8" stroke="currentColor" strokeWidth="2" />}
+      </svg>
+      <span>
+        {minutes} <span>/ {s.goal} min</span>
+      </span>
     </button>
   )
 }
+const dailyWords = words.filter(
+  (w) => w.z.length >= 2 && lessons.some((l) => l.ids.includes(w.z) && l.z.includes(w.z)),
+)
 function DailyWord() {
   const s = useProfile(),
     { open } = useNav()
-  const exampleWords = words.filter(
-    (w) => w.z.length >= 2 && lessons.some((l) => l.ids.includes(w.z) && l.z.includes(w.z)),
-  )
-  const w = exampleWords[Math.floor(Date.parse(today()) / 86400000) % exampleWords.length]
+  const w = dailyWords[Math.floor(Date.parse(today()) / 86400000) % dailyWords.length]
   const line = lessons[w.lesson]
   const saved = s.saved.includes(w.z)
   return (
-    <div className="card wordday">
+    <section className="wordday">
       <div className="between">
         <h2>Word of the day</h2>
-        <button
-          className="round clear"
-          aria-label="Save word"
-          aria-pressed={saved}
-          onClick={() => save({ saved: toggle(s.saved, w.z) })}
-        >
-          <Bookmark fill={saved ? 'currentColor' : 'none'} size={21} />
-        </button>
+        <div className="inline-controls">
+          <AudioButton z={w.z} />
+          <button
+            className="round clear"
+            aria-label="Save word"
+            aria-pressed={saved}
+            onClick={() => save({ saved: toggle(s.saved, w.z) })}
+          >
+            <Bookmark fill={saved ? 'currentColor' : 'none'} size={20} />
+          </button>
+        </div>
       </div>
-      <div className="flex gap-4 items-center">
-        <button lang="zh-CN" className="word" onClick={() => open({ type: 'word', w })}>
+      <button className="daily-word" onClick={() => open({ type: 'word', w })}>
+        <span className="word" lang="zh-CN">
           {w.z}
-        </button>
-        <AudioButton z={w.z} />
-      </div>
-      <button className="flex gap-3 items-center text-left" onClick={() => open({ type: 'word', w })}>
-        <Py p={w.p} /> <span className="dot" /> {w.en.replaceAll('_', ' ')}
+        </span>
+        <span className="definition">
+          <Py p={w.p} />
+          {w.en.replaceAll('_', ' ')}
+        </span>
       </button>
-      <button onClick={() => open({ type: 'lesson', n: lessons.indexOf(line) })} className="example">
-        <strong lang="zh-CN">{line.z}</strong>
-        <small>{line.en}</small>
+      <button onClick={() => open({ type: 'lesson', n: w.lesson })} className="example">
+        <span>
+          <strong lang="zh-CN">{line.z}</strong>
+          <small>{line.en}</small>
+        </span>
+        <ArrowUpRight size={17} />
       </button>
-    </div>
+    </section>
   )
 }
 const shortcuts = [
-  ['Flashcards', 'flash', Layers],
-  ['Listening', 'listen', Headphones],
-  ['Speaking', 'speak', AudioLines],
-  ['Writing', 'write', PenLine],
+  ['Flashcards', 'flash', Layers, '闪卡'],
+  ['Listening', 'listen', Headphones, '听力'],
+  ['Speaking', 'speak', AudioLines, '口语'],
+  ['Writing', 'write', PenLine, '书写'],
 ] as const
-export function Shortcuts({ start }: { start: (mode: Mode, title: string) => void }) {
+export function Shortcuts({
+  start,
+  bilingual = false,
+}: {
+  start: (mode: Mode, title: string) => void
+  bilingual?: boolean
+}) {
   return (
     <div className="quick" role="group" aria-label="Practice">
-      {shortcuts.map(([name, mode, Icon]) => (
-        <button key={mode} className="shortcut" onClick={() => start(mode, name)}>
-          <Icon size={23} aria-hidden="true" />
-          {name}
+      {shortcuts.map(([name, mode, Icon, chinese]) => (
+        <button
+          key={mode}
+          className="shortcut"
+          onClick={() => start(mode, name)}
+          aria-describedby={bilingual ? 'practice-' + mode : undefined}
+        >
+          {bilingual ? (
+            <span className="practice-glyph" id={'practice-' + mode} lang="zh-CN" aria-hidden="true">
+              {chinese}
+            </span>
+          ) : (
+            <span className="practice-icon" aria-hidden="true">
+              <Icon size={24} />
+            </span>
+          )}
+          <span className="activity-label">{name}</span>
         </button>
       ))}
     </div>
@@ -171,11 +207,10 @@ export function Shortcuts({ start }: { start: (mode: Mode, title: string) => voi
 }
 export function Home() {
   const s = useProfile(),
-    { open } = useNav(),
+    { open, go } = useNav(),
     n = nextLesson(s),
     lesson = lessons[n],
     reviews = due(s)
-  const resume = s.daily?.daily === today() && s.daily.index < s.daily.tasks.length ? s.daily : null
   const start = (kind: Mode, title: string) =>
     open({
       type: 'session',
@@ -188,49 +223,113 @@ export function Home() {
     })
   return (
     <>
-      <section className="hero">
-        <time dateTime={today()}>
-          {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-        </time>
-        <h1>Daily practice</h1>
-        <button
-          className="launch"
-          aria-describedby="session-detail"
-          onClick={() => open({ type: 'session', run: dailyPlan(s) })}
-        >
-          {resume ? 'Resume session' : 'Start session'}
-          <span id="session-detail" aria-hidden="true">
-            {resume ? resume.index + 1 + ' / ' + resume.tasks.length : s.goal + ' min'}
-          </span>
-        </button>
-      </section>
+      <Features />
       <Shortcuts
         start={(mode, name) => (mode === 'write' ? open({ type: 'writing' }) : start(mode, name))}
       />
       <div className="homegrid">
-        <section className="card learncard">
-          <Section title="Up next" />
-          <div className="rows">
-            {!s.placement && <Row title="Find your level" onClick={() => open({ type: 'level' })} />}
-            <Row
-              title={lesson.title}
-              sub={'Lesson ' + (n + 1) + ' · ' + lesson.ids.length + ' words'}
-              onClick={() => open({ type: 'lesson', n })}
-            />
-            {reviews.length > 0 && (
-              <Row
-                title={'Review ' + reviews.length + (reviews.length === 1 ? ' card' : ' cards')}
-                onClick={() => open({ type: 'session', run: run('Review', reviews) })}
-              />
+        <section className="learncard">
+          <div className="between">
+            <h2>Up next</h2>
+            {!s.placement ? (
+              <button className="link" onClick={() => open({ type: 'level' })}>
+                Find your level <ArrowUpRight size={16} />
+              </button>
+            ) : (
+              <button className="link" onClick={() => go('Learn')}>
+                All lessons <ArrowRight size={16} />
+              </button>
             )}
           </div>
+          <button className="lesson-preview" onClick={() => open({ type: 'lesson', n })}>
+            <span className="photo">
+              <img alt="" src={covers.study} />
+            </span>
+            <span className="preview-text">
+              <span className="kicker">
+                Lesson {String(n + 1).padStart(2, '0')} · {lesson.ids.length} words
+              </span>
+              <strong>{lesson.title}</strong>
+              <span className="lesson-sample" lang="zh-CN">
+                {lesson.z}
+              </span>
+              <ArrowRight size={23} />
+            </span>
+          </button>
+          {reviews.length > 0 && (
+            <Row
+              title={'Review ' + reviews.length + (reviews.length === 1 ? ' card' : ' cards')}
+              onClick={() => open({ type: 'session', run: run('Review', reviews) })}
+            />
+          )}
         </section>
-        <DailyGoal />
         <DailyWord />
       </div>
+      <button className="week-link" onClick={() => go('Progress')}>
+        <h2>This week</h2>
+        <Week s={s} />
+        <ChevronRight size={19} />
+      </button>
     </>
   )
 }
+function Month({ s }: { s: Profile }) {
+  const [picked, select] = useState(today())
+  const day = s.days[picked] ?? emptyDay()
+  return (
+    <section className="card stack">
+      <h2>Last 28 days</h2>
+      <div className="calendar">
+        {Array.from({ length: 28 }, (_, index) => {
+          const date = offset(index - 27)
+          const d = s.days[date],
+            sec = d?.seconds ?? 0
+          const status = sec >= s.goal * 60 ? 'done' : d?.total || sec ? 'started' : ''
+          const name = new Date(date + 'T12:00:00').toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+          })
+          return (
+            <button
+              key={date}
+              aria-pressed={date === picked}
+              onClick={() => select(date)}
+              aria-label={
+                name +
+                ', ' +
+                Math.floor(sec / 60) +
+                ' minutes' +
+                (status === 'done' ? ', goal met' : status === 'started' ? ', studied' : '')
+              }
+              className={status}
+            >
+              {+date.slice(-2)}
+            </button>
+          )
+        })}
+      </div>
+      <div className="legend">
+        <span>Studied</span>
+        <span>Goal met</span>
+      </div>
+      <div className="day-summary" role="status">
+        <strong>
+          {picked === today()
+            ? 'Today'
+            : new Date(picked + 'T12:00:00').toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+              })}
+        </strong>
+        <span>
+          {Math.floor(day.seconds / 60)} min · {day.total} {day.total === 1 ? 'answer' : 'answers'} ·{' '}
+          {accuracy(day)}
+        </span>
+      </div>
+    </section>
+  )
+}
+
 export function Progress() {
   const s = useProfile(),
     { open } = useNav(),
@@ -281,53 +380,37 @@ export function Progress() {
       </div>
       <div className="twocol">
         <div className="stack">
-          <div className="card stack">
+          <section className="card stack">
             <h2>Weekly goal</h2>
-            <p>
-              {week} / {s.weekGoal} days · {s.goal} min per day
-            </p>
-            <Week s={s} />
-          </div>
-          <div className="card stack">
-            <h2>Last 28 days</h2>
-            <div className="calendar">
-              {Array.from({ length: 28 }, (_, i) => {
-                const date = offset(i - 27),
-                  sec = s.days[date]?.seconds ?? 0
-                return (
-                  <span
-                    key={date}
-                    title={date + ' · ' + Math.floor(sec / 60) + ' min'}
-                    className={sec >= s.goal * 60 ? 'done' : s.days[date]?.total ? 'started' : ''}
-                  >
-                    {+date.slice(-2)}
-                  </span>
-                )
-              })}
-            </div>
-            <div className="legend">
-              <span>Studied</span>
-              <span>Goal met</span>
-            </div>
-          </div>
-          <div className="card stack">
-            <h2>Milestones</h2>
-            {[
-              [totals.sessions > 0, 'First session'],
-              [streak(s) >= 7, 'Seven days in a row'],
-              [seen.size >= 100, '100 words studied'],
-              [s.read.length >= 5, 'Five stories understood'],
-              [s.spoken.length >= 10, 'Ten conversations'],
-            ].map(([on, name]) => (
-              <div key={String(name)} className="flex gap-3 items-center">
-                <span className={'badge ' + (on ? 'done' : '')}>
-                  {on && <Check size={16} />}
-                  <span className="sr-only">{on ? 'Completed' : 'Incomplete'}</span>
+            <div className="weekly">
+              <div className="weekly-ring">
+                <svg viewBox="0 0 100 100" aria-hidden="true" fill="none">
+                  <circle cx="50" cy="50" r="46" stroke="var(--track)" strokeWidth="4" />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="46"
+                    stroke="var(--bronze)"
+                    strokeWidth="4"
+                    pathLength="100"
+                    strokeDasharray={Math.min(100, (week / s.weekGoal) * 100) + ' 100'}
+                    strokeLinecap={week ? 'round' : 'butt'}
+                    transform="rotate(-90 50 50)"
+                  />
+                </svg>
+                <span>
+                  {week} <small>/ {s.weekGoal}</small>
                 </span>
-                {name}
               </div>
-            ))}
-          </div>
+              <div className="week-target">
+                <p>
+                  {s.weekGoal} {s.weekGoal === 1 ? 'day' : 'days'} · {s.goal} min per day
+                </p>
+                <Week s={s} />
+              </div>
+            </div>
+          </section>
+          <Month s={s} />
         </div>
         <div className="stack">
           <div className="card stack">
@@ -346,6 +429,27 @@ export function Progress() {
               Check your level <ArrowRight size={16} />
             </button>
           </div>
+          <div className="card stack">
+            <h2>Milestones</h2>
+            {[
+              [totals.sessions, 1, 'First session'],
+              [streak(s), 7, 'Seven-day streak'],
+              [seen.size, 100, '100 words studied'],
+              [s.read.length, 5, 'Five stories read'],
+              [s.spoken.length, 10, 'Ten conversations'],
+            ].map(([count, goal, name]) => (
+              <div key={String(name)} className="milestone">
+                <span>{name}</span>
+                {count >= goal ? (
+                  <Check aria-label="Completed" size={18} />
+                ) : (
+                  <small>
+                    {count} / {goal}
+                  </small>
+                )}
+              </div>
+            ))}
+          </div>
           {weakest.length > 0 && (
             <div className="card stack">
               <h2>Accuracy by skill</h2>
@@ -357,7 +461,7 @@ export function Progress() {
                       {c.right}/{c.total} · {accuracy(c)}
                     </small>
                   </div>
-                  <progress max={c.total} value={c.right} />
+                  <progress aria-label={name} max={c.total} value={c.right} />
                 </div>
               ))}
               <small>Includes self-ratings.</small>

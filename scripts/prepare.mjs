@@ -232,7 +232,10 @@ write(
     characters: [...chars].join(''),
   }),
 )
-const notices = []
+const notices = [
+  'Noto Serif SC · Ming course subset · (c) 2017-2024 Adobe (http://www.adobe.com/).\n' +
+    read('src/type/OFL.txt', 'utf8'),
+]
 for (const name of [
   'react',
   'react-dom',
