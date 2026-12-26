@@ -5,7 +5,7 @@ export type Word = { z: string; p: string; en: string; lesson?: number }
 export const { lessons, words, stories, dialogues, characters } = data
 export const core = new Map<string, Word>(words.map((w) => [w.z, w]))
 export const lexicon: Record<string, Word> = data.lexicon
-export const examples: Record<string, { z: string; en: string }> = data.sentences
+export const examples: Record<string, { z: string; en: string; p: string }> = data.sentences
 export const levels = [
   'Foundations',
   'Everyday Mandarin',
@@ -27,11 +27,19 @@ export const modes = [
   'blank',
   'correct',
   'write',
+  'strokes',
   'read',
   'pinyin',
 ] as const
 export type Mode = (typeof modes)[number]
-export type Task = { kind: Mode; z: string; n?: number; reverse?: boolean }
+export type Task = {
+  kind: Mode
+  z: string
+  n?: number
+  reverse?: boolean
+  variation?: boolean
+  format?: 'sentence' | 'characters'
+}
 export type Run = {
   title: string
   tasks: Task[]
@@ -41,9 +49,18 @@ export type Run = {
   daily?: string
   placement?: boolean
   timed?: boolean
+  minutes?: number
+  sourceLesson?: number
+  missed?: Task[]
+  ratings?: Count
+  previousAnswers?: Count
+  original?: Count
+  readingMode?: boolean
+  drill?: string
+  plan?: { reviews: number; newWords: number; exercises: number }
 }
 export type Count = { right: number; total: number }
-export type Day = Count & { seconds: number; sessions: number }
+export type Day = Count & { seconds: number; sessions: number; assessed?: Count }
 export type Profile = {
   version: 1
   goal: number
@@ -65,6 +82,19 @@ export type Profile = {
   days: Record<string, Day>
   skills: Record<string, Count>
   daily?: Run
+  assessed?: Record<string, Count>
+  confidence?: Record<string, Count>
+  size?: 'standard' | 'large' | 'largest'
+  face?: 'serif' | 'sans'
+  autoSpeak?: boolean
+  slow?: boolean
+  english?: boolean
+  suspended?: string[]
+  lastExport?: string
+  notes?: Record<string, string>
+  recent?: string[]
+  focus?: 'balanced' | 'listening' | 'vocabulary' | 'speaking'
+  plan?: { date: string; minutes: number }
 }
 export function fresh(): Profile {
   return {
@@ -160,6 +190,7 @@ export const skill = (t: Task) =>
     tones: 'Tones',
     speak: 'Speaking',
     write: 'Writing',
+    strokes: 'Stroke count',
     order: 'Grammar',
     correct: 'Grammar',
     blank: 'Grammar',
@@ -170,6 +201,47 @@ export const skill = (t: Task) =>
     pinyin: 'Tones',
   })[t.kind]
 export const taskId = (t: Task) => [t.kind, t.z, t.n ?? '', t.reverse ? 'r' : ''].join(':')
+export const isAudio = (t: Task) => ['listen', 'dictate', 'tones'].includes(t.kind)
+export const asReading = (t: Task): Task => ({
+  kind: t.kind === 'dictate' ? 'pinyin' : 'meaning',
+  z: t.z,
+})
+export const isRating = (t: Task) => t.kind === 'flash' || t.kind === 'speak'
+export const count = (previous: Count | undefined, ok: boolean): Count => ({
+  total: (previous?.total ?? 0) + 1,
+  right: (previous?.right ?? 0) + Number(ok),
+})
+export const sum = (counts: Count[]) =>
+  counts.reduce(({ right, total }, c) => ({ right: right + c.right, total: total + c.total }), {
+    right: 0,
+    total: 0,
+  })
+export const minutesLabel = (seconds: number) =>
+  seconds > 0 && seconds < 60 ? 'Under 1 min' : Math.floor(seconds / 60) + ' min'
+export const encountered = (s: Profile, z: string) =>
+  s.known.includes(z) || !!s.cards['recognition:' + z] || !!s.cards['recall:' + z]
+export const lessonProgress = (s: Profile, n: number) =>
+  s.completed.includes(n)
+    ? 100
+    : Math.round((100 * lessons[n].ids.filter((z) => encountered(s, z)).length) / lessons[n].ids.length)
+export const isNew = (s: Profile) =>
+  !s.placement &&
+  !s.start &&
+  !s.completed.length &&
+  !s.read.length &&
+  !s.spoken.length &&
+  !s.known.length &&
+  !Object.values(s.days).some((d) => d.total > 0) &&
+  !s.daily?.index
+export const activeDaily = (s: Profile) =>
+  s.daily?.daily === today() && s.daily.index < s.daily.tasks.length ? s.daily : undefined
+export const chosenTime = (s: Profile) => (s.plan?.date === today() ? s.plan.minutes : s.goal)
+export const available = (s: Profile, z: string) => !s.known.includes(z) && !s.suspended?.includes(z)
+export function weakestSkill(s: Profile) {
+  return Object.entries(s.assessed ?? {})
+    .filter(([, v]) => v.total >= 5 && v.right / v.total < 0.8)
+    .sort((a, b) => a[1].right / a[1].total - b[1].right / b[1].total)[0]
+}
 const scheduler = fsrs({ enable_fuzz: false })
 export function due(s: Profile, now = Date.now()): Task[] {
   return Object.entries(s.cards)
@@ -178,12 +250,33 @@ export function due(s: Profile, now = Date.now()): Task[] {
     .flatMap(([key]): Task[] => {
       const [type, ...rest] = key.split(':'),
         z = rest.join(':')
-      return s.known.includes(z)
+      return !available(s, z)
         ? []
         : [type === 'writing' ? { kind: 'write', z } : { kind: 'flash', z, reverse: type === 'recall' }]
     })
 }
-export function score(s: Profile, t: Task, grade: Grade, placement = false, now = new Date()): Profile {
+export function scheduledCard(s: Profile, t: Task, grade: Grade, now: Date) {
+  if (t.n !== undefined || t.kind === 'tones' || t.kind === 'strokes' || !available(s, t.z)) return
+  const key = track(t) + ':' + t.z
+  return scheduler.next(s.cards[key] ?? createEmptyCard(now), now, grade).card
+}
+export function interval(due: Date, now: Date) {
+  const min = Math.max(1, Math.round((+due - +now) / 60000))
+  if (min < 60) return min + ' min'
+  if (min < 1440) return Math.round(min / 60) + ' hr'
+  const days = Math.round(min / 1440)
+  return days + (days === 1 ? ' day' : ' days')
+}
+export function score(
+  s: Profile,
+  t: Task,
+  grade: Grade,
+  placement = false,
+  now = new Date(),
+  heard = false,
+): Profile {
+  // A device reporting a voice is insufficient. Only completed playback qualifies.
+  if (isAudio(t) && !heard) return s
   const ok = grade > 1,
     d = today(now),
     day = s.days[d] ?? emptyDay(),
@@ -194,15 +287,31 @@ export function score(s: Profile, t: Task, grade: Grade, placement = false, now 
     key = track(t) + ':' + t.z
   if (ok) delete mistakes[taskId(t)]
   else mistakes[taskId(t)] = t
-  if (!placement && t.n === undefined && t.kind !== 'tones' && !s.known.includes(t.z)) {
-    cards[key] = scheduler.next(cards[key] ?? createEmptyCard(now), now, grade).card
-  }
+  const card = !placement && scheduledCard(s, t, grade, now)
+  if (card) cards[key] = card
+  const rating = isRating(t)
+  const category =
+    t.kind === 'translate'
+      ? 'Recall'
+      : t.kind === 'meaning'
+        ? 'Recognition'
+        : t.kind === 'pinyin'
+          ? 'Pinyin'
+          : t.kind === 'flash'
+            ? 'Flashcards'
+            : name
+  const bucket = rating ? 'confidence' : 'assessed'
+  const results = { ...s[bucket], [category]: count(s[bucket]?.[category], ok) }
   return {
     ...s,
     mistakes,
     cards,
+    [bucket]: results,
     skills: { ...s.skills, [name]: { total: stat.total + 1, right: stat.right + Number(ok) } },
-    days: { ...s.days, [d]: { ...day, total: day.total + 1, right: day.right + Number(ok) } },
+    days: {
+      ...s.days,
+      [d]: { ...day, ...count(day, ok), ...(!rating ? { assessed: count(day.assessed, ok) } : {}) },
+    },
     read: t.kind === 'read' && ok ? add(s.read, t.n!) : s.read,
   }
 }
@@ -213,19 +322,41 @@ export const run = (title: string, tasks: Task[], extra: Partial<Run> = {}): Run
   right: 0,
   ...extra,
 })
-export const lessonTask = (kind: Mode, n: number): Task => ({ kind, n, z: lessons[n].z })
+export const lessonTask = (kind: Mode, n: number, variation = false): Task => ({
+  kind,
+  n,
+  z: lessons[n].z,
+  ...(variation ? { variation: true } : {}),
+})
+export function lessonPrompt(t: Task) {
+  const lesson = lessons[t.n ?? 0]
+  return t.variation ? { ...lesson, ...lesson.alternate } : lesson
+}
+export const grammarRun = (n: number) =>
+  run(
+    'Grammar practice',
+    [lessonTask('blank', n), lessonTask('correct', n), lessonTask('order', n, true)],
+    { sourceLesson: n },
+  )
+export function missedRun(r: Run) {
+  return run('Retry missed questions', r.missed ?? [], {
+    original: r.original ?? { total: r.tasks.length, right: r.right },
+    sourceLesson: r.sourceLesson ?? r.lesson,
+  })
+}
 export function lessonRun(s: Profile, n: number) {
-  const pool = lessons[n].ids.filter((z) => !s.known.includes(z))
+  const pool = lessons[n].ids.filter((z) => available(s, z))
   return run(
     lessons[n].title,
     [
       ...pool.map((z): Task => ({ kind: 'flash', z })),
+      ...pool.slice(0, 3).map((z): Task => ({ kind: 'meaning', z })),
       ...shuffle(pool)
         .slice(0, 5)
         .map((z): Task => ({ kind: 'translate', z })),
       lessonTask('blank', n),
-      lessonTask('order', n),
-      lessonTask('speak', n),
+      lessonTask('order', n, true),
+      lessonTask('speak', n, true),
     ],
     { lesson: n },
   )
@@ -253,43 +384,70 @@ export function poolFor(s: Profile) {
       ...s.custom.map((w) => w.z),
       ...s.completed.flatMap((i) => lessons[i].ids),
     ]),
-  ].filter((z) => !s.known.includes(z))
-  return pool.length ? pool : lessons[index].ids
+  ].filter((z) => available(s, z))
+  return pool.length ? pool : lessons[index].ids.filter((z) => !s.suspended?.includes(z))
 }
-export function dailyPlan(s: Profile): Run {
-  if (s.daily?.daily === today() && s.daily.index < s.daily.tasks.length) return s.daily
+export function dailyPlan(s: Profile, minutes = chosenTime(s)): Run {
+  const resume = activeDaily(s)
+  if (resume) return resume
+  s = { ...s, goal: minutes }
   const n = nextLesson(s),
     lesson = lessons[n],
     prior = due(s),
     limit = Math.ceil(s.goal * 0.8)
   const review = [
     ...prior.slice(0, limit),
-    ...shuffle(Object.values(s.mistakes)).filter((t) => !s.known.includes(t.z)),
+    ...shuffle(Object.values(s.mistakes)).filter(
+      (t) => available(s, t.z) && !prior.slice(0, limit).some((p) => taskId(p) === taskId(t)),
+    ),
   ].slice(0, limit)
-  const learning = lesson.ids.filter((z) => !s.known.includes(z) && !s.cards['recognition:' + z])
-  const base = [...new Set([...learning, ...shuffle(lesson.ids.filter((z) => !s.known.includes(z)))])]
+  const learning = lesson.ids.filter((z) => available(s, z) && !encountered(s, z))
+  const base = [...new Set([...learning, ...shuffle(lesson.ids.filter((z) => available(s, z)))])]
   const freshWords = (base.length ? base : poolFor(s)).slice(0, Math.max(2, Math.round(s.goal / 2)))
   const size = freshWords.length
   const tasks: Task[] = [...review, ...freshWords.map((z): Task => ({ kind: 'flash', z }))]
   const extra = Math.max(2, limit - review.length)
   const practice = shuffle(freshWords)
-  for (let i = 0; i < extra; i++)
+  for (let i = 0; size && i < extra; i++)
     tasks.push({ kind: i % 2 ? 'translate' : 'meaning', z: practice[i % practice.length] })
-  for (let i = 0; i < Math.ceil(s.goal / 4); i++) tasks.push({ kind: 'listen', z: freshWords[i % size] })
+  for (let i = 0; size && i < Math.ceil(s.goal / 4); i++)
+    tasks.push({ kind: 'listen', z: freshWords[i % size] })
   tasks.push(lessonTask('speak', n), lessonTask('blank', n))
   if (s.goal >= 10) tasks.push(lessonTask('order', n))
   const story = stories.findIndex(
     (_, i) => i >= Math.floor(n / 3) && i < Math.ceil((n + 3) / 3) && !s.read.includes(i),
   )
   tasks.push({ kind: 'read', n: story < 0 ? Math.floor(n / 3) : story, z: '' })
-  const chars = [...new Set(freshWords.join(''))].filter((c) => characters.includes(c))
+  const chars = [...new Set(freshWords.join(''))].filter(
+    (c) => characters.includes(c) && !s.suspended?.includes(c),
+  )
   for (const z of chars.slice(0, Math.ceil(s.goal / 5))) tasks.push({ kind: 'write', z })
-  const weak = Object.entries(s.skills)
-    .filter(([, v]) => v.total >= 3 && v.right / v.total < 0.8)
-    .sort((a, b) => a[1].right / a[1].total - b[1].right / b[1].total)[0]
-  if (weak) tasks.push(...tasks.filter((t) => skill(t) === weak[0]).slice(0, 2))
+  const weak = weakestSkill(s)?.[0]
+  const target: Record<string, Mode> = {
+    Recall: 'translate',
+    Recognition: 'meaning',
+    Pinyin: 'pinyin',
+    Listening: 'listen',
+    Grammar: 'order',
+    Writing: 'write',
+    Reading: 'read',
+  }
+  const priority =
+    s.focus === 'listening'
+      ? 'listen'
+      : s.focus === 'vocabulary'
+        ? 'translate'
+        : s.focus === 'speaking'
+          ? 'speak'
+          : target[weak]
+  if (priority === 'speak') tasks.push(lessonTask('speak', n, true))
+  else if (priority === 'order') tasks.push(lessonTask('order', n, true))
+  else if (priority) tasks.push(...tasks.filter((t) => t.kind === priority).slice(0, 2))
+  const newWords = freshWords.filter((z) => !encountered(s, z)).length
   return run('Daily practice', tasks, {
     daily: today(),
+    minutes,
+    plan: { reviews: review.length, newWords, exercises: tasks.length - review.length - newWords },
     lesson: lesson.ids.every(
       (z) => s.known.includes(z) || s.cards['recognition:' + z] || freshWords.includes(z),
     )

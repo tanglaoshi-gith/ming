@@ -4,6 +4,8 @@ import {
   add,
   characters,
   core,
+  lessons,
+  encountered,
   examples,
   normalized,
   numbered,
@@ -21,11 +23,15 @@ import {
   parseCSV,
   remember,
   restore,
+  replaceProfile,
+  recoveryPoint,
   save,
   useProfile,
   validWord,
 } from './store'
-import { AudioButton, Phrase, Row, Segments, Sheet, Start, useNav, useVoice } from './ui'
+import { AudioButton, Py, Phrase, Row, Segments, Sheet, Start, useNav, useVoice } from './ui'
+import { FocusChoice } from './Guide'
+import { useFilter } from './routes'
 import { ReadingList, WordRow } from './Course'
 
 type Entry = [string, string, string, string]
@@ -125,14 +131,22 @@ const collections = topics.map((topic) => words.filter((w) => topic.lessons.incl
 export function Library() {
   const s = useProfile(),
     { open } = useNav(),
-    [tab, show] = useState(0),
-    [q, set] = useState(''),
-    [query, search] = useState('')
+    [tab, show] = useFilter('tab', 0),
+    [q, set] = useFilter('query', ''),
+    [query, search] = useState(q.trim())
   const [dict, load] = useState<Entry[]>([]),
     [error, fail] = useState(false),
     [limit, more] = useState(40)
-  const [list, choose] = useState('Saved'),
-    [topic, pick] = useState(0)
+  const [list, choose] = useFilter('list', 'Saved'),
+    [topic, pick] = useFilter('topic', 0),
+    [status, filter] = useFilter('status', 'all')
+  const [historyText, find] = useState('')
+  const recent = s.recent ?? []
+  const log = (text: string) => {
+    const term = text.trim()
+    if (term && term.length <= 80 && term !== recent[0])
+      save({ recent: [term, ...recent.filter((x) => x !== term)].slice(0, 20) })
+  }
   const activeTopic = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const button = activeTopic.current
@@ -161,13 +175,33 @@ export function Library() {
         })
         .catch(() => fail(true))
   }, [query])
-  const results = useMemo(() => lookup(query, s.custom, dict, limit), [query, dict, s.custom, limit])
+  const results = useMemo(() => {
+    if (status === 'all') return lookup(query, s.custom, dict, limit)
+    const group =
+      status === 'course'
+        ? words
+        : status === 'new'
+          ? words.filter((w) => !encountered(s, w.z))
+          : status === 'learning'
+            ? words.filter((w) => encountered(s, w.z) && !s.known.includes(w.z))
+            : (status === 'suspended' ? (s.suspended ?? []) : s.known).map((z) => wordFor(s, z))
+    if (!query) return group.slice(0, limit)
+    const keys = new Set(group.map((w) => w.z))
+    return lookup(
+      query,
+      s.custom,
+      dict.filter(([z]) => keys.has(z)),
+      Math.max(5000, limit),
+    )
+      .filter((w) => keys.has(w.z))
+      .slice(0, limit)
+  }, [query, dict, s.custom, s.cards, s.known, s.suspended, limit, status])
   const choices: Record<string, string[]> = {
     Saved: s.saved,
     Known: s.known,
     ...Object.fromEntries(Object.entries(s.lists).map(([k, a]) => ['List · ' + k, a])),
   }
-  const browse = !query && topic > 0
+  const browse = !query && topic > 0 && status === 'all'
   const a =
     tab === 0
       ? browse
@@ -193,17 +227,66 @@ export function Library() {
           <>
             {tab === 0 ? (
               <>
-                <label className="search">
-                  <Search size={20} />
-                  <input
-                    aria-label="Search dictionary"
-                    type="search"
-                    value={q}
-                    placeholder="Chinese, pinyin or English"
-                    onChange={(e) => set(e.target.value)}
-                  />
-                </label>
-                {!query && (
+                <div className="search-tools">
+                  <label className="search">
+                    <Search size={20} />
+                    <input
+                      aria-label="Search dictionary"
+                      type="search"
+                      value={q}
+                      placeholder="Chinese, pinyin or English"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                          log(q)
+                          e.currentTarget.blur()
+                        }
+                      }}
+                      onChange={(e) => set(e.target.value)}
+                    />
+                  </label>
+                  <select
+                    aria-label="Dictionary filter"
+                    value={status}
+                    onChange={(e) => {
+                      filter(e.target.value)
+                      more(40)
+                    }}
+                  >
+                    <option value="all">All entries</option>
+                    <option value="course">Course</option>
+                    <option value="new">New</option>
+                    <option value="learning">Learning</option>
+                    <option value="known">Known</option>
+                    <option value="suspended">Suspended</option>
+                  </select>
+                </div>
+                {!query && !!recent.length && (
+                  <details className="recent">
+                    <summary>Recent searches</summary>
+                    {recent.length > 4 && (
+                      <input
+                        type="search"
+                        aria-label="Find recent searches"
+                        placeholder="Find recent searches"
+                        value={historyText}
+                        onChange={(e) => find(e.target.value)}
+                      />
+                    )}
+                    <div className="chips">
+                      {recent
+                        .filter((x) => normalized(x).includes(normalized(historyText)))
+                        .map((x) => (
+                          <button key={x} className="chip" onClick={() => set(x)}>
+                            {x}
+                          </button>
+                        ))}
+                      <button className="link" onClick={() => save({ recent: [] })}>
+                        Clear history
+                      </button>
+                    </div>
+                  </details>
+                )}
+                {!query && status === 'all' && (
                   <div className="topics" role="group" aria-label="Course collections">
                     {topics.map(({ name }, i) => (
                       <button
@@ -259,7 +342,13 @@ export function Library() {
                 </div>
               </>
             )}
-            <div className="card rows lexicon mt-5">
+            <div
+              className="card rows lexicon mt-5"
+              onClickCapture={(e) => {
+                if (tab === 0 && query && (e.target as HTMLElement).closest('.row button:first-child'))
+                  log(query)
+              }}
+            >
               {a.length ? (
                 a.map((w) => <WordRow key={w.z} w={w} />)
               ) : tab === 0 && query && !dict.length && !error ? null : (
@@ -283,17 +372,30 @@ export function Library() {
     </>
   )
 }
-export function WordDetail({ w }: { w: Word }) {
+export function WordDetail({ w: supplied }: { w: Word }) {
   const s = useProfile(),
     { open } = useNav(),
     [list, set] = useState(''),
     [entries, update] = useState<Entry[]>([])
+  const [ready, finish] = useState(false)
+  const entry = entries[0]
+  const w = supplied.en || !entry ? supplied : { z: entry[0], p: entry[1], en: entry[2] }
+  const [note, write] = useState(s.notes?.[w.z] ?? '')
   useEffect(() => {
     dictionary()
       .then((a) => update(a.filter(([z]) => z === w.z)))
       .catch(() => {})
+      .finally(() => finish(true))
   }, [w.z])
+  if (!w.en)
+    return (
+      <Sheet title="Word details">
+        <p>{ready ? 'No entry found. Try a dictionary search.' : 'Looking up word…'}</p>
+      </Sheet>
+    )
   const example = examples[w.z]
+  const related = words.filter((x) => x.z !== w.z && [...w.z].some((c) => x.z.includes(c))).slice(0, 5)
+  const suspended = s.suspended?.includes(w.z)
   const saved = s.saved.includes(w.z),
     known = s.known.includes(w.z)
   function addList(name: string) {
@@ -329,13 +431,24 @@ export function WordDetail({ w }: { w: Word }) {
             <Check size={16} />
             {known ? 'Known' : 'Mark known'}
           </button>
+          <button
+            className="chip"
+            aria-pressed={!!suspended}
+            onClick={() => {
+              remember(w)
+              save({ suspended: toggle(getState().suspended ?? [], w.z) })
+            }}
+          >
+            {suspended ? 'Resume reviews' : 'Suspend reviews'}
+          </button>
         </div>
         {example && (
           <div className="panel">
             <div className="between">
-              <h3>{example.z}</h3>
-              <AudioButton z={example.z} />
+              <h3 lang="zh-CN">{example.z}</h3>
+              <AudioButton z={example.z} label={'Play example sentence for ' + w.z} />
             </div>
+            {s.pinyin && <Py p={example.p} />}
             <p>{example.en}</p>
           </div>
         )}
@@ -369,6 +482,49 @@ export function WordDetail({ w }: { w: Word }) {
             Practise writing
           </button>
         )}
+        {w.lesson !== undefined && (
+          <Row
+            title={lessons[w.lesson].title}
+            sub={'Lesson ' + (w.lesson + 1)}
+            onClick={() => open({ type: 'lesson', n: w.lesson! })}
+          />
+        )}
+        {w.z.length > 1 && (
+          <div className="chips">
+            {[...new Set(w.z)].map((z) => (
+              <button
+                key={z}
+                className="chip"
+                lang="zh-CN"
+                onClick={() => open({ type: 'word', w: wordFor(s, z) })}
+              >
+                {z}
+              </button>
+            ))}
+          </div>
+        )}
+        {related.length > 0 && (
+          <details className="related">
+            <summary>Related words</summary>
+            {related.map((x) => (
+              <Row key={x.z} title={x.z} sub={x.en} onClick={() => open({ type: 'word', w: x })} />
+            ))}
+          </details>
+        )}
+        <label>
+          Personal note
+          <textarea
+            value={note}
+            rows={2}
+            maxLength={1000}
+            placeholder="Add a memory cue"
+            onChange={(e) => {
+              const text = e.target.value
+              write(text)
+              save({ notes: { ...getState().notes, [w.z]: text } })
+            }}
+          />
+        </label>
         {!!Object.keys(s.lists).length && (
           <>
             <h3>Personal lists</h3>
@@ -481,11 +637,27 @@ export function Settings() {
     voice = useVoice(),
     { offline, open, back } = useNav()
   const file = useRef<HTMLInputElement>(null)
+  const [snapshot, hasSnapshot] = useState(false)
+  useEffect(() => {
+    recoveryPoint().then((p) => hasSnapshot(!!p))
+  }, [])
   async function importData(f: File) {
     try {
       const next = restore(await f.text())
-      if (confirm('Replace all current progress, lists and settings with this backup?')) {
-        await save(next)
+      const preview = [
+        next.completed.length + ' lessons completed',
+        Object.keys(next.cards).length + ' review cards',
+        next.saved.length + ' saved words',
+        Object.keys(next.days).length + ' study days',
+        'Daily goal · ' + next.goal + ' minutes',
+      ].join('\n')
+      if (
+        confirm(
+          preview +
+            '\n\nReplace current progress, lists and settings? One recovery copy will be kept on this device.',
+        )
+      ) {
+        await replaceProfile(next)
         back()
         notify('Backup restored.')
       }
@@ -499,7 +671,7 @@ export function Settings() {
         <div className="preferences" role="group" aria-label="Study">
           <label>
             Daily goal
-            <select value={s.goal} onChange={(e) => save({ goal: +e.target.value, daily: undefined })}>
+            <select value={s.goal} onChange={(e) => save({ goal: +e.target.value })}>
               {[5, 10, 15, 20, 30].map((n) => (
                 <option value={n} key={n}>
                   {n} minutes
@@ -517,8 +689,9 @@ export function Settings() {
               ))}
             </select>
           </label>
+          <FocusChoice value={s.focus} choose={(focus) => save({ focus })} />
           <Row
-            title="Starting level"
+            title="Level check"
             sub={'Lesson ' + (s.start + 1)}
             onClick={() => open({ type: 'level' })}
           />
@@ -532,6 +705,35 @@ export function Settings() {
               <option value="dark">Dark</option>
             </select>
           </label>
+          <label>
+            Study font
+            <select
+              value={s.face ?? 'serif'}
+              onChange={(e) => save({ face: e.target.value as typeof s.face })}
+            >
+              <option value="serif">Serif</option>
+              <option value="sans">Sans serif</option>
+            </select>
+          </label>
+          <label>
+            Character size
+            <select
+              value={s.size ?? 'standard'}
+              onChange={(e) => save({ size: e.target.value as typeof s.size })}
+            >
+              <option value="standard">Standard</option>
+              <option value="large">Large</option>
+              <option value="largest">Extra large</option>
+            </select>
+          </label>
+          <label className="between">
+            Lesson English
+            <input
+              type="checkbox"
+              checked={s.english !== false}
+              onChange={() => save({ english: s.english === false })}
+            />
+          </label>
           {(['tones', 'pinyin'] as const).map((k) => (
             <label key={k} className="between">
               {k === 'tones' ? 'Tone colours' : 'Pinyin hints'}
@@ -540,6 +742,18 @@ export function Settings() {
           ))}
         </div>
         <div className="preferences">
+          <label className="between">
+            Autoplay flashcards
+            <input
+              type="checkbox"
+              checked={!!s.autoSpeak}
+              onChange={() => save({ autoSpeak: !s.autoSpeak })}
+            />
+          </label>
+          <label className="between">
+            Slower speech
+            <input type="checkbox" checked={!!s.slow} onChange={() => save({ slow: !s.slow })} />
+          </label>
           {voice && (
             <div className="between">
               <span>Mandarin voice</span>
@@ -550,7 +764,7 @@ export function Settings() {
             <summary>Audio help{!voice && <small>Voice unavailable</small>}</summary>
             <p>
               On iPhone, download a Chinese (Mainland) voice in Settings under Accessibility, then reopen
-              Ming. Without a local voice, listening drills show text.
+              Ming. Without a local voice, switch to reading. Reading answers never count as listening.
             </p>
           </details>
         </div>
@@ -558,10 +772,23 @@ export function Settings() {
           <h3>Storage</h3>
           <small role="status">{offline}</small>
         </div>
-        <p>Progress is stored locally. Back up before clearing storage or changing phones.</p>
+        <p>
+          Progress and recovery copies live on this device. Export before clearing website data or
+          changing phones.
+        </p>
+        <small>
+          {s.lastExport
+            ? 'Last export · ' +
+              new Date(s.lastExport).toLocaleDateString('en-GB', { dateStyle: 'medium' })
+            : 'No backup exported yet'}
+        </small>
         <button
           className="secondary"
-          onClick={() => download('backup.json', JSON.stringify(s), 'application/json')}
+          onClick={() => {
+            const lastExport = new Date().toISOString()
+            download('backup.json', JSON.stringify({ ...s, lastExport }), 'application/json')
+            save({ lastExport })
+          }}
         >
           <Download size={18} />
           Export backup
@@ -570,6 +797,17 @@ export function Settings() {
           <Upload size={18} />
           Restore backup
         </button>
+        {snapshot && (
+          <button
+            className="link"
+            onClick={async () => {
+              const p = await recoveryPoint()
+              if (p) await importData(new File([JSON.stringify(p)], 'previous.json'))
+            }}
+          >
+            Recover previous data
+          </button>
+        )}
         <input
           hidden
           ref={file}

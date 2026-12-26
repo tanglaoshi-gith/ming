@@ -7,8 +7,8 @@
   isolation: isolate;
   display: flex;
   align-items: center;
-  min-height: clamp(345px, 28.8vw, 412px);
-  padding: 55px 6% 72px;
+  min-height: clamp(328px, 25.8vw, 370px);
+  padding: 34px 6% 83px;
   background: #22251e;
   color: #fffef9;
   border-radius: var(--radius);
@@ -66,9 +66,9 @@
   letter-spacing: 0.16em;
 }
 .hero h1 {
-  font: 355 clamp(53px, 6.1vw, 88px)/1 var(--display);
+  font: 355 clamp(52px, 5.3vw, 76px)/1 var(--display);
   letter-spacing: -0.022em;
-  margin: 22px 0 29px;
+  margin: 16px 0 20px;
 }
 .launch {
   background: #fcfbf6;
@@ -89,7 +89,7 @@
 }
 .paging {
   position: absolute;
-  bottom: 22px;
+  bottom: 13px;
   left: calc(6% - 13px);
   right: 27px;
   display: flex;
@@ -202,7 +202,7 @@
 }
 .learncard .link {
   min-height: 44px;
-  font-size: 14px;
+  font-size: 16px;
   gap: 7px;
 }
 .lesson-preview {
@@ -247,7 +247,7 @@
 .lesson-sample {
   font-family: var(--han);
   color: var(--muted);
-  font-size: 17px;
+  font-size: calc(22px * var(--scale));
   line-height: 1.6;
 }
 .preview-text svg {
@@ -499,7 +499,7 @@
     font-size: 28px;
   }
   .learncard .link {
-    font-size: 13px;
+    font-size: 15px;
     gap: 4px;
   }
   .lesson-preview {
@@ -521,7 +521,7 @@
     font-size: 23px;
   }
   .lesson-sample {
-    font-size: 15px;
+    font-size: calc(19px * var(--scale));
   }
   .preview-text svg {
     height: 17px;
@@ -603,5 +603,172 @@
   }
   .homegrid {
     animation: rise 0.48s 0.08s backwards;
+  }
+}
+.hero-heading p {
+  color: #fffdf6;
+  line-height: 1.55;
+  font-size: 16px;
+  margin: -8px 0 23px;
+  text-shadow: 0 1px 5px #13131080;
+}
+.hero-actions {
+  flex-wrap: wrap;
+  gap: 23px;
+}
+.hero-link {
+  color: #fffef9;
+  font-weight: 550;
+  min-height: 44px;
+  font-size: 16px;
+  gap: 6px;
+  text-shadow: 0 1px 7px #141612;
+}
+.hero-river:after {
+  background:
+    linear-gradient(90deg, #0f1511aa, #11161169 44%, transparent 73%),
+    linear-gradient(0deg, #10130e32, transparent 29%);
+}
+.daily-strip {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-block: 14px;
+}
+.daily-strip .plan-link {
+  text-align: left;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-weight: 550;
+}
+.daily-strip .plan-link small {
+  font-weight: 420;
+  font-size: 15px;
+}
+.daily-strip .link {
+  min-height: 44px;
+  white-space: nowrap;
+  gap: 8px;
+  font-size: 16px;
+}
+.week-link > div:first-child {
+  text-align: left;
+}
+.week-link small {
+  margin-top: 5px;
+}
+@media (max-width: 670px) {
+  .hero {
+    padding-block: 39px 66px;
+  }
+  .hero-river:after {
+    background:
+      linear-gradient(180deg, #121a1228, #0c120b7a 50%, transparent 75%),
+      linear-gradient(90deg, #10150fce, #1419102c 96%);
+  }
+  .hero.first-visit h1 {
+    font-size: clamp(32px, 9.6vw, 55px);
+  }
+  .hero-heading p {
+    font-size: 14px;
+    max-width: 250px;
+    line-height: 1.42;
+    margin: -12px 0 20px;
+  }
+  .hero-actions {
+    gap: 12px;
+  }
+  .hero-link {
+    font-size: 14px;
+    gap: 3px;
+  }
+  .hero-link svg {
+    display: none;
+  }
+  .hero .launch {
+    gap: 8px;
+    padding-inline: 15px;
+    font-size: 14px;
+  }
+  .daily-strip {
+    padding-block: 10px;
+    gap: 7px;
+  }
+  .daily-strip .plan-link {
+    display: block;
+    font-size: 15px;
+  }
+  .daily-strip .plan-link small {
+    font-size: 13px;
+    margin-top: 3px;
+  }
+  .daily-strip .link {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .preview-text small {
+    font-size: 14px;
+  }
+}
+@media (max-width: 390px) {
+  .hero-actions {
+    gap: 8px;
+  }
+  .hero-actions .hero-link {
+    font-size: 13px;
+  }
+  .hero-actions .launch span {
+    display: none;
+  }
+  .hero-actions .launch {
+    padding-inline: 13px;
+  }
+}
+@media (max-width: 350px) {
+  .hero-actions .launch svg {
+    display: none;
+  }
+  .hero-actions .launch {
+    font-size: 13px;
+  }
+  .hero-heading p {
+    font-size: 13px;
+  }
+  .hero .hero-actions {
+    gap: 10px;
+  }
+  .hero {
+    min-height: 310px;
+  }
+  .daily-strip .link svg {
+    display: none;
+  }
+  .daily-strip .plan-link small {
+    font-size: 12px;
+  }
+}
+.plan-link span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan-link span svg {
+  color: var(--accent);
+}
+@media (max-width: 670px) {
+  .hero-actions .hero-link {
+    position: relative;
+    text-shadow:
+      0 1px 5px #090e0a,
+      0 1px 12px #090e0a;
+  }
+  .hero-river:after {
+    background:
+      linear-gradient(180deg, #121a1228, #0c120b7a 50%, transparent 80%),
+      linear-gradient(90deg, #10150fce, #14191063 85%, #1419101c 100%);
+  }
+  .plan-link span {
+    gap: 5px;
   }
 }

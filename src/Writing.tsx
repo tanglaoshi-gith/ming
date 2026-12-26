@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import HanziWriter, { type CharacterJson } from 'hanzi-writer'
+import type HanziWriter from 'hanzi-writer'
+import type { CharacterJson } from 'hanzi-writer'
 import { Eye, Play, RotateCcw } from 'lucide-react'
 import { characters, due, lessons, nextLesson, run, shuffle } from './model'
 import { useProfile } from './store'
@@ -100,8 +101,8 @@ export function Writer({ z, complete }: { z: string; complete: (ok: boolean) => 
   }
   useEffect(() => {
     let active = true
-    load()
-      .then((data) => {
+    Promise.all([load(), import('hanzi-writer')])
+      .then(([data, { default: HanziWriter }]) => {
         if (!active || !ref.current) return
         if (!data[z]) {
           fail(true)
@@ -135,14 +136,14 @@ export function Writer({ z, complete }: { z: string; complete: (ok: boolean) => 
   }, [z])
   return (
     <div className="stack items-center">
-      <h3>
-        {memory ? 'Write from memory' : 'Trace the character'} · {z}
-      </h3>
+      <h2>
+        {memory ? 'Write from memory' : 'Trace the character'} · <span lang="zh-CN">{z}</span>
+      </h2>
       {error ? (
         <p>Stroke data unavailable. Reconnect to load practice.</p>
       ) : (
         <>
-          <div ref={ref} className="writing" aria-label="Character writing pad" />
+          <div ref={ref} className="writing" role="img" aria-label={'Character writing pad for ' + z} />
           <small aria-live="polite">
             {count} {count === 1 ? 'stroke' : 'strokes'} · {feedback}
           </small>
@@ -184,7 +185,11 @@ export function Writer({ z, complete }: { z: string; complete: (ok: boolean) => 
               <RotateCcw size={19} />
             </button>
           </div>
-          {components[z] && <p>Components · {components[z]}</p>}
+          {components[z] && (
+            <p>
+              Components · <span lang="zh-CN">{components[z]}</span>
+            </p>
+          )}
           {group && (
             <small>
               {group[0]} · {group[1]} component · Also in{' '}
@@ -196,6 +201,49 @@ export function Writer({ z, complete }: { z: string; complete: (ok: boolean) => 
           )}
         </>
       )}
+    </div>
+  )
+}
+export function StrokeCount({ z, complete }: { z: string; complete: (ok: boolean) => void }) {
+  const [total, set] = useState(0),
+    [choice, pick] = useState(0)
+  useEffect(() => {
+    load()
+      .then((data) => set(data[z]?.strokes.length ?? -1))
+      .catch(() => set(-1))
+  }, [z])
+  const choices = Array.from({ length: 4 }, (_, i) => Math.max(1, total - 2) + i)
+  return (
+    <div className="stack">
+      <h2>How many strokes?</h2>
+      <div className="han" lang="zh-CN">
+        {z}
+      </div>
+      {total > 0 ? (
+        <div className="options">
+          {choices.map((n) => (
+            <button
+              key={n}
+              disabled={!!choice}
+              className={choice ? (n === total ? 'yes' : n === choice ? 'no' : '') : ''}
+              onClick={() => {
+                pick(n)
+                complete(n === total)
+              }}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p>{total < 0 ? 'Stroke data unavailable.' : 'Loading…'}</p>
+      )}
+      {choice > 0 && (
+        <p role="status">
+          {total} {total === 1 ? 'stroke' : 'strokes'}
+        </p>
+      )}
+      <small>Scored separately from handwriting.</small>
     </div>
   )
 }
@@ -237,7 +285,7 @@ export function Writing() {
             start(queue.length ? queue.map((t) => t.z) : shuffle([...characters]).slice(0, 5))
           }
         />
-        <h3>Components</h3>
+        <h2>Components</h2>
         <div className="chips">
           {radicals.map(([c, name, examples]) => (
             <button

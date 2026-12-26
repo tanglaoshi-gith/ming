@@ -46,6 +46,17 @@ export function save(patch: Partial<Profile>) {
     })
   return pending
 }
+// Keep one local recovery point. It shares the browser's storage lifetime.
+export const recoveryPoint = () => table.get('before-restore')
+export async function replaceProfile(next: Profile) {
+  await pending
+  await db.transaction('rw', table, async () => {
+    await table.put(profile, 'before-restore')
+    await table.put(next, 'profile')
+  })
+  profile = next
+  for (const fn of listeners) fn()
+}
 export function activity(seconds: number, session = false) {
   const days = { ...profile.days },
     d = today(),
@@ -147,10 +158,44 @@ export function restore(raw: string): Profile {
     if (!v || ![v.seconds, v.sessions].every(Number.isFinite)) fail()
   for (const v of [...Object.values(p.days), ...Object.values(p.skills)] as any[])
     if (!v || ![v.right, v.total].every(Number.isFinite)) fail()
+  const countOk = (v: any) =>
+    v &&
+    Number.isInteger(v.total) &&
+    v.total >= 0 &&
+    Number.isInteger(v.right) &&
+    v.right >= 0 &&
+    v.right <= v.total
+  for (const group of [p.assessed, p.confidence])
+    if (group !== undefined && (!record(group) || !Object.values(group).every(countOk))) fail()
+  for (const day of Object.values(p.days) as any[])
+    if (day.assessed !== undefined && !countOk(day.assessed)) fail()
+  for (const list of [p.suspended, p.recent]) if (list !== undefined && !strings(list)) fail()
+  if (
+    p.notes !== undefined &&
+    (!record(p.notes) || Object.values(p.notes).some((x) => typeof x !== 'string'))
+  )
+    fail()
+  if (
+    p.plan !== undefined &&
+    (!record(p.plan) || !goals.includes(p.plan.minutes) || typeof p.plan.date !== 'string')
+  )
+    fail()
+  if (
+    p.lastExport !== undefined &&
+    (typeof p.lastExport !== 'string' || !Number.isFinite(Date.parse(p.lastExport)))
+  )
+    fail()
+  if (p.size !== undefined && !['standard', 'large', 'largest'].includes(p.size)) fail()
+  if (p.face !== undefined && !['serif', 'sans'].includes(p.face)) fail()
+  if (p.focus !== undefined && !['balanced', 'speaking', 'listening', 'vocabulary'].includes(p.focus))
+    fail()
+  if ([p.slow, p.autoSpeak, p.english].some((x) => x !== undefined && typeof x !== 'boolean')) fail()
   const task = (t: any) =>
     t &&
     modes.includes(t.kind) &&
     typeof t.z === 'string' &&
+    [t.reverse, t.variation].every((x) => x === undefined || typeof x === 'boolean') &&
+    (t.format === undefined || ['sentence', 'characters'].includes(t.format)) &&
     (t.kind === 'read'
       ? index(t.n, stories.length)
       : ['blank', 'correct', 'order'].includes(t.kind)
@@ -164,6 +209,23 @@ export function restore(raw: string): Profile {
       !d.tasks.every(task) ||
       !index(d.index, d.tasks.length + 1) ||
       !Number.isInteger(d.right) ||
+      d.right < 0 ||
+      d.right > d.index ||
+      (d.lesson !== undefined && !index(d.lesson, lessons.length)) ||
+      (d.sourceLesson !== undefined && !index(d.sourceLesson, lessons.length)) ||
+      (d.minutes !== undefined && !goals.includes(d.minutes)) ||
+      (d.readingMode !== undefined && typeof d.readingMode !== 'boolean') ||
+      (d.plan !== undefined &&
+        (!record(d.plan) ||
+          ![d.plan.reviews, d.plan.newWords, d.plan.exercises].every(Number.isInteger))) ||
+      (d.missed !== undefined &&
+        (!Array.isArray(d.missed) || d.missed.length > d.index || !d.missed.every(task))) ||
+      (d.ratings !== undefined && (!countOk(d.ratings) || d.ratings.total > d.index)) ||
+      (d.previousAnswers !== undefined &&
+        (!countOk(d.previousAnswers) || d.previousAnswers.total > d.index)) ||
+      (d.ratings?.total ?? 0) + (d.previousAnswers?.total ?? 0) > d.index ||
+      (d.ratings?.right ?? 0) + (d.previousAnswers?.right ?? 0) > d.right ||
+      (d.original !== undefined && !countOk(d.original)) ||
       typeof d.title !== 'string')
   )
     fail()

@@ -151,7 +151,7 @@ export function Sounds() {
     <Sheet title="Sound lab">
       <div className="stack">
         {!voice && <p>For audio, set up a Mandarin voice in Settings.</p>}
-        <h3>Four tones and a neutral tone</h3>
+        <h2>Four tones and a neutral tone</h2>
         <div className="chips">
           {['妈 mā', '麻 má', '马 mǎ', '骂 mà', '吗 ma'].map((x) => (
             <button
@@ -171,7 +171,7 @@ export function Sounds() {
           1 high and level · 2 rising · 3 low, dipping in isolation · 4 sharply falling · 5 light and
           short.
         </p>
-        <h3>Initials and syllables</h3>
+        <h2>Initials and syllables</h2>
         <div className="chips">
           {initials.map((i) => (
             <button
@@ -194,7 +194,7 @@ export function Sounds() {
             </button>
           ))}
         </div>
-        <h3>Listen for the difference</h3>
+        <h2>Listen for the difference</h2>
         {[
           '早 zǎo · 找 zhǎo',
           '四 sì · 是 shì',
@@ -210,7 +210,7 @@ export function Sounds() {
             ))}
           </div>
         ))}
-        <h3>Tone changes in speech</h3>
+        <h2>Tone changes in speech</h2>
         {[
           '你好|Before another third tone, the first sounds like a second tone. Listen for ní hǎo.',
           '不是|Before a fourth tone, bù becomes bú.',

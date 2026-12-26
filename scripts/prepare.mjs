@@ -144,6 +144,7 @@ write('public/data/cedict.json', JSON.stringify(dictionary))
 const words = [],
   core = new Map()
 const corrections = table('corrections', 60, 1).flat()
+const applications = table('applications', 60, 3)
 const lessons = table('course', 60, 6).map(([title, grammar, note, example, en, terms], lesson) => {
   const parts = example.replace(/[。？]/g, '').split(' ')
   const z = example.replaceAll(' ', '')
@@ -158,7 +159,13 @@ const lessons = table('course', 60, 6).map(([title, grammar, note, example, en, 
   assert.equal(ids.length, 17)
   assert(parts.length >= 3)
   assert.notEqual(corrections[lesson], z)
-  return { title, grammar, note, z, en, parts, p: py(z), ids, wrong: corrections[lesson] }
+  const [objective, chunks, meaning] = applications[lesson]
+  const line = chunks.replaceAll(' ', '')
+  const alternate = {
+    z: line, en: meaning, p: py(line), parts: chunks.replace(/[。？]/g, '').split(' '),
+  }
+  assert(alternate.parts.length >= 3 && line !== z, title)
+  return { title, grammar, note, z, en, parts, p: py(z), ids, wrong: corrections[lesson], objective, alternate }
 })
 const lexicon = {}
 function annotate(z) {
@@ -204,7 +211,7 @@ for (const w of words) {
     contexts.find((x) => x.z.includes(w.z) && x.z.length > w.z.length + 1) ??
     contexts.find((x) => x.z.includes(w.z))
   assert(best, 'Missing example for ' + w.z)
-  sentences[w.z] = { z: best.z, en: best.en }
+  sentences[w.z] = { z: best.z, en: best.en, p: py(best.z) }
 }
 const chars = new Set(
   [...JSON.stringify({ lessons, dialogues, stories })].filter((k) => /\p{Script=Han}/u.test(k)),

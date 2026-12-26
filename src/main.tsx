@@ -6,8 +6,11 @@ import '@fontsource-variable/dm-sans'
 import './styles.css'
 import './today.css'
 import './study.css'
+import './guide.css'
 import { activity, initialize, useProfile } from './store'
-import { Navigation, type Tab, type Page } from './ui'
+import { useRoutes } from './routes'
+import { Basics, Plan } from './Guide'
+import { Navigation, StudyPage, type Page } from './ui'
 import { Home, Progress, Level, DailyMeter } from './Home'
 import { Learn, Practice, Lesson, Dialogue, Custom } from './Course'
 import { Library, WordDetail, AddWord, Settings } from './Library'
@@ -17,6 +20,10 @@ import { Session } from './Session'
 
 function Overlay({ page: p }: { page: Page }) {
   switch (p.type) {
+    case 'basics':
+      return <Basics />
+    case 'plan':
+      return <Plan />
     case 'level':
       return <Level />
     case 'settings':
@@ -51,21 +58,18 @@ const tabs = [
   ['Progress', Progress],
 ] as const
 function App() {
-  const [tab, set] = useState<Tab>('Today'),
-    [pages, push] = useState<Page[]>([]),
-    s = useProfile()
+  const { tab, screen, dialog, open, back, go, id } = useRoutes()
+  const s = useProfile()
   const [offline, status] = useState('Preparing offline study…')
   const [notice, tell] = useState(''),
     [, tick] = useState(0)
-  const open = (p: Page) => push((a) => [...a, p]),
-    back = () => push((a) => a.slice(0, -1)),
-    go = (t: Tab) => {
-      set(t)
-      push([])
-      window.scrollTo(0, 0)
-    }
   const Current = tabs.find(([t]) => t === tab)![1]
-  const active = pages.at(-1)?.type
+  const active = (dialog ?? screen)?.type
+  useEffect(() => {
+    const html = document.documentElement
+    html.dataset.size = s.size ?? 'standard'
+    html.dataset.face = s.face ?? 'serif'
+  }, [s.size, s.face])
   useEffect(() => {
     if (!['lesson', 'dialogue', 'session', 'match', 'sound', 'writing', 'word'].includes(active ?? ''))
       return
@@ -138,51 +142,55 @@ function App() {
   }, [s.theme])
   return (
     <Navigation.Provider value={{ open, back, go, offline }}>
-      <div className={tab === 'Today' ? 'app landing' : 'app inside'}>
-        <header>
-          <div className="top">
-            <button className="brand" onClick={() => go('Today')}>
-              <svg viewBox="0 0 46 36" aria-hidden="true" fill="none">
-                <path
-                  d="M3 30 16 6l7 13L30 6l13 24M15 30l8-11 7 11"
-                  stroke="currentColor"
-                  strokeWidth="2.6"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <span>Ming</span>
-            </button>
-            <nav aria-label="Main">
-              {tabs.map(([name]) => (
-                <button
-                  key={name}
-                  onClick={() => go(name)}
-                  aria-current={tab === name ? 'page' : undefined}
-                >
-                  {name}
-                </button>
-              ))}
-            </nav>
-            <div className="tools">
-              <DailyMeter />
-              <button
-                className="round clear"
-                aria-label="Settings"
-                onClick={() => open({ type: 'settings' })}
-              >
-                <Gear size={21} />
+      {screen ? (
+        <StudyPage.Provider value={true}>
+          <Overlay key={id} page={screen} />
+        </StudyPage.Provider>
+      ) : (
+        <div className={tab === 'Today' ? 'app landing' : 'app inside'}>
+          <header>
+            <div className="top">
+              <button className="brand" onClick={() => go('Today')}>
+                <svg viewBox="0 0 46 36" aria-hidden="true" fill="none">
+                  <path
+                    d="M3 30 16 6l7 13L30 6l13 24M15 30l8-11 7 11"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span>Ming</span>
               </button>
+              <nav aria-label="Main">
+                {tabs.map(([name]) => (
+                  <button
+                    key={name}
+                    onClick={() => go(name)}
+                    aria-current={tab === name ? 'page' : undefined}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </nav>
+              <div className="tools">
+                <DailyMeter />
+                <button
+                  className="round clear"
+                  aria-label="Settings"
+                  onClick={() => open({ type: 'settings' })}
+                >
+                  <Gear size={21} />
+                </button>
+              </div>
             </div>
-          </div>
-        </header>
-        <main key={tab} className={'page-' + tab.toLowerCase()}>
-          <Current />
-        </main>
-      </div>
-      {pages.map((p, i) => (
-        <Overlay key={i} page={p} />
-      ))}
+          </header>
+          <main key={id} className={'page-' + tab.toLowerCase()}>
+            <Current />
+          </main>
+        </div>
+      )}
+      {dialog && <Overlay key={dialog.type === 'word' ? dialog.w.z : dialog.type} page={dialog} />}
       <Toast text={notice} />
     </Navigation.Provider>
   )

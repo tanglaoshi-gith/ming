@@ -18,8 +18,8 @@ For the deployed edition, open [Ming](https://tanglaoshi-gith.github.io/ming/) a
 
 1. Open that HTTPS link in Safari. Tap **Share → Add to Home Screen**, turn on **Open as Web App** if shown, then tap **Add**.
 2. Launch **Ming from the new icon** while online. Open the gear and wait for **Ready offline**. The first download includes around 14 MB of uncompressed files. Start studying in this installation, since Safari tabs and standalone installations can have separate storage.
-3. In Settings, test **Mandarin voice** with the speaker button. If the voice is unavailable, open **Audio help** for setup instructions. Web speech availability depends on the device. Practice remains usable with text when no local voice is exposed. To compare your speech, allow microphone access when choosing Record. Recordings disappear on leaving the exercise.
-4. Choose **Find your level** on Today. Complete the 12 questions or choose a starting lesson. Start a daily session. Use **Settings → Export backup** regularly and before removing Ming, clearing website data, changing URL or switching phones. Import the JSON in **Restore backup** to replace local data. Browser storage can be evicted.
+3. Test **Mandarin voice** in Settings. Web speech depends on the device. Listening, dictation and tone pairs require playback to finish. If audio is unavailable, choose **Retry audio**, **Audio help** or **Switch to reading**. Reading mode uses recognition or pinyin questions and can be changed back with **Use audio**. To compare your speech, allow microphone access when choosing Record. Recordings disappear on leaving the exercise.
+4. Choose **Start first lesson** on Today or **Level check** for a placement estimate. The daily plan button lets you choose today's duration and a practice focus. Use **Settings → Export backup** regularly and before removing Ming, clearing website data, changing URL or switching phones. Check the summary in **Restore backup** before replacing local data. One previous copy is kept on the same device. Clearing website data or losing browser storage also removes the recovery copy. Last export records a download request. Confirm the file is in Files.
 
 Try airplane mode after opening from the icon. Reopen Ming, search 海豚 in Library, and try the writing pad. Reconnect periodically for updates. Reopen the app after an update has downloaded. Download a backup before updating.
 
@@ -27,13 +27,18 @@ Try airplane mode after opening from the icon. Reopen Ming, search 海豚 in Lib
 
 ## Study features
 
+- **[First introductions](https://tanglaoshi-gith.github.io/ming/#/learn/lesson/1)** teaches greetings and asking someone's name. Each lesson has an objective, a new example to apply the pattern and a practice sequence. Completion records study. The vocabulary percentage uses reviewed or known words.
+- **[Mandarin essentials](https://tanglaoshi-gith.github.io/ming/#/learn/essentials)** introduces pronunciation, typing and the components of 明.
+- **Keyboard**. Tab between controls. Space reveals an answer. Use 1–4 to select an option or rate a card, P for playback and U to undo the most recent flashcard rating. Escape exits a study page or dismisses a dialog. Stroke counting is a keyboard alternative to drawing and has its own score.
+- **Navigation**. Each main tab, lesson, story, dialogue, practice mode and dictionary entry has a hash URL. Browser Back and Forward restore the view. Daily progress is saved on the device. Temporary quiz contents stay in the current browser's history. A shared URL doesn't contain your answers or notes.
+
 Swipe the photograph on Today to switch between daily practice, a story and a dialogue. You can also use the controls along the bottom of the photograph or the left and right arrow keys when a control has focus. The daily minute counter opens Progress. Select a date to review that day's practice.
 
 - **Today** builds a session from due reviews, errors, new vocabulary, audio, grammar, reading and handwriting. Duration is an estimate. Only active time counts toward the daily minutes goal. Answers count toward a local-day streak.
 - **Learn** has 60 lessons in six units, 17 words each, 60 grammar explanations with exercises, 20 graded readings and 30 short dialogues with two paths each. Lessons remain accessible after placement. Course estimates are informal.
-- **Practice** includes separate FSRS queues for recognition, recall and handwriting. Missed questions go to the notebook. A correct retry removes the entry. Speaking uses self-assessment. Replay, compare and rate yourself. No AI or automatic pronunciation scoring.
+- **Practice** includes separate FSRS queues for recognition, recall and handwriting. The rating buttons show intervals from the scheduler. Missed questions go to the notebook. Retry misses directly from results to clear them while keeping your initial score. Speaking uses self-assessment. Replay, compare and rate yourself. No AI or automatic pronunciation scoring.
 - **Library** groups course words by topic. Searches always use the full dictionary and support simplified and traditional Chinese, English and pinyin including `ni3 hao3`. Tap a word to save it, mark it known, or build lists. Dictionary entries with the same simplified form share a card. See word details for other readings. CSV import uses UTF-8, three comma-separated columns and an optional `Chinese,Pinyin,English` header. Existing simplified forms are skipped.
-- **Progress** tracks active days, skills, long review intervals, course completion and weekly goals. Self-ratings are included. No cloud sync.
+- **Progress** tracks active days, skills, long review intervals, course completion and weekly goals. Graded results and self-rated confidence are shown separately. Older answers still count for study history. After seven study days without an export, Progress includes a backup reminder. No cloud sync.
 
 ## Development
 
@@ -51,7 +56,7 @@ Open the URL Vite prints. The service worker is enabled only on the built site u
 
 **Automatic deployment alternative** for maintaining the app from source. Use a public repository with **Settings → Pages → GitHub Actions**. Push the source (including the hidden .github directory and package-lock.json) to main. The included workflow tests, builds and deploys dist. Do not mix the source workflow with the one-time upload instructions. No secrets are required. The workflow skips private repositories.
 
-**Content maintenance**. Edit UTF-8 sources in content/. Each row of course.txt contains title, grammar, note, spaced sentence chunks, translation and space-separated Chinese:English terms with underscores in place of spaces. Keep lesson order stable because progress uses lesson indices. Keep corrections.txt aligned by row. Scripts generate src/generated.json and public data at test, build and dev time. Update the version and migrate stored data when changing existing IDs. See progress.md for handoff.
+**Content maintenance**. Edit UTF-8 sources in content/. Each row of course.txt contains title, grammar, note, spaced sentence chunks, translation and space-separated Chinese:English terms with underscores in place of spaces. Keep lesson order stable because progress uses lesson indices. Keep corrections.txt and applications.txt aligned by row. The three fields in applications.txt are the learning objective, a second sentence with spaced chunks and its English meaning. Scripts generate src/generated.json and public data at test, build and dev time. Update the version and migrate stored data when changing existing IDs. See progress.md for handoff.
 
 ## Credits and redistribution
 

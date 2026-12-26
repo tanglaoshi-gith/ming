@@ -355,7 +355,7 @@
 .sheetbody h1 {
   text-wrap: balance;
 }
-.bar h2 {
+.bar :is(h1, h2) {
   text-wrap: balance;
 }
 .bar .round,
@@ -662,7 +662,7 @@ button:is(.sound, .slow)[data-playing] {
   .pagehead {
     margin-bottom: 18px;
   }
-  .sheetbody .bar h2 {
+  .sheetbody .bar :is(h1, h2) {
     font-size: 24px;
   }
   .course-list .lesson-number {

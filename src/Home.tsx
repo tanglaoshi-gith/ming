@@ -18,9 +18,11 @@ import {
   nextLesson,
   offset,
   placement,
-  poolFor,
+  isNew,
+  sum,
+  minutesLabel,
+  lessonProgress,
   run,
-  shuffle,
   streak,
   stories,
   today,
@@ -31,6 +33,8 @@ import {
 } from './model'
 import { save, useProfile } from './store'
 import { AudioButton, Py, Row, Sheet, Start, useNav } from './ui'
+import { FocusChoice } from './Guide'
+import { drillRun } from './practice'
 import { covers, Features } from './Features'
 
 export function Level() {
@@ -38,7 +42,7 @@ export function Level() {
     { open, back } = useNav()
   const [n, setN] = useState(nextLesson(s))
   return (
-    <Sheet title="Find your level">
+    <Sheet title="Level check">
       <div className="stack">
         <p>12 questions to find your starting lesson.</p>
         <Start onClick={() => open({ type: 'session', run: placement() })}>Start level check</Start>
@@ -55,12 +59,38 @@ export function Level() {
         <button
           className="secondary"
           onClick={() => {
-            save({ start: n, placement: true, daily: undefined })
+            save({ start: n, placement: true })
             back()
           }}
         >
           Use lesson {n + 1}
         </button>
+        <details className="study-setup">
+          <summary>Study preferences</summary>
+          <div className="stack">
+            <label>
+              Minutes each day
+              <select value={s.goal} onChange={(e) => save({ goal: +e.target.value })}>
+                {[5, 10, 15, 20, 30].map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+            </label>
+            <FocusChoice value={s.focus} choose={(focus) => save({ focus })} />
+            <label className="between">
+              Pinyin hints
+              <input type="checkbox" checked={s.pinyin} onChange={() => save({ pinyin: !s.pinyin })} />
+            </label>
+            <label className="between">
+              Tone colours
+              <input type="checkbox" checked={s.tones} onChange={() => save({ tones: !s.tones })} />
+            </label>
+            <div className="between">
+              Test Mandarin audio
+              <AudioButton z="你好" />
+            </div>
+          </div>
+        </details>
       </div>
     </Sheet>
   )
@@ -101,7 +131,13 @@ export function DailyMeter() {
     <button
       className="daily-meter"
       onClick={() => go('Progress')}
-      aria-label={'View progress, ' + minutes + ' of ' + s.goal + ' minutes today'}
+      aria-label={
+        'View progress, ' +
+        (seconds > 0 && !minutes ? 'under one' : minutes) +
+        ' of ' +
+        s.goal +
+        ' minutes today'
+      }
     >
       <svg viewBox="0 0 32 32" width={26} height={26} aria-hidden="true" fill="none">
         <circle cx="16" cy="16" r="13" stroke="var(--track)" strokeWidth="2.8" />
@@ -119,7 +155,7 @@ export function DailyMeter() {
         {pct === 100 && <path d="M10 16l4 4 8-8" stroke="currentColor" strokeWidth="2" />}
       </svg>
       <span>
-        {minutes} <span>/ {s.goal} min</span>
+        {seconds > 0 && !minutes ? '<1' : minutes} <span>/ {s.goal} min</span>
       </span>
     </button>
   )
@@ -214,12 +250,7 @@ export function Home() {
   const start = (kind: Mode, title: string) =>
     open({
       type: 'session',
-      run: run(
-        title,
-        shuffle(poolFor(s))
-          .slice(0, 10)
-          .map((z) => ({ z, kind })),
-      ),
+      run: drillRun(s, kind, title),
     })
   return (
     <>
@@ -230,10 +261,10 @@ export function Home() {
       <div className="homegrid">
         <section className="learncard">
           <div className="between">
-            <h2>Up next</h2>
-            {!s.placement ? (
+            <h2>{isNew(s) ? 'Start here' : 'Up next'}</h2>
+            {!s.placement && !isNew(s) ? (
               <button className="link" onClick={() => open({ type: 'level' })}>
-                Find your level <ArrowUpRight size={16} />
+                Level check <ArrowUpRight size={16} />
               </button>
             ) : (
               <button className="link" onClick={() => go('Learn')}>
@@ -247,15 +278,30 @@ export function Home() {
             </span>
             <span className="preview-text">
               <span className="kicker">
-                Lesson {String(n + 1).padStart(2, '0')} · {lesson.ids.length} words
+                Lesson {String(n + 1).padStart(2, '0')} · {lessonProgress(s, n)}% seen
               </span>
               <strong>{lesson.title}</strong>
+              <small>{lesson.objective}</small>
               <span className="lesson-sample" lang="zh-CN">
                 {lesson.z}
               </span>
               <ArrowRight size={23} />
             </span>
           </button>
+          {isNew(s) && (
+            <Row
+              title="Mandarin essentials"
+              sub="Pinyin, tones and characters"
+              onClick={() => open({ type: 'basics' })}
+            />
+          )}
+          {Object.keys(s.mistakes).length > 0 && (
+            <Row
+              title="Mistake notebook"
+              sub={Object.keys(s.mistakes).length + ' to revisit'}
+              onClick={() => open({ type: 'mistakes' })}
+            />
+          )}
           {reviews.length > 0 && (
             <Row
               title={'Review ' + reviews.length + (reviews.length === 1 ? ' card' : ' cards')}
@@ -266,7 +312,17 @@ export function Home() {
         <DailyWord />
       </div>
       <button className="week-link" onClick={() => go('Progress')}>
-        <h2>This week</h2>
+        <div>
+          <h2>This week</h2>
+          <small>
+            {minutesLabel(
+              Array.from(
+                { length: 7 },
+                (_, i) => s.days[offset(i - ((new Date().getDay() + 6) % 7))]?.seconds ?? 0,
+              ).reduce((a, b) => a + b, 0),
+            )}
+          </small>
+        </div>
         <Week s={s} />
         <ChevronRight size={19} />
       </button>
@@ -322,8 +378,8 @@ function Month({ s }: { s: Profile }) {
               })}
         </strong>
         <span>
-          {Math.floor(day.seconds / 60)} min · {day.total} {day.total === 1 ? 'answer' : 'answers'} ·{' '}
-          {accuracy(day)}
+          {minutesLabel(day.seconds)} · {day.total} {day.total === 1 ? 'answer' : 'answers'} ·{' '}
+          {day.assessed?.total ? accuracy(day.assessed) : '—'}
         </span>
       </div>
     </section>
@@ -353,12 +409,33 @@ export function Progress() {
     { length: 7 },
     (_, i) => s.days[offset(i - ((new Date().getDay() + 6) % 7))],
   ).filter((d) => d?.seconds >= s.goal * 60).length
-  const weakest = Object.entries(s.skills).sort(
+  const assessed = sum(Object.values(s.assessed ?? {}))
+  const confidence = Object.entries(s.confidence ?? {})
+  const prior = totals.total - assessed.total - sum(Object.values(s.confidence ?? {})).total
+  const weakest = Object.entries(s.assessed ?? {}).sort(
     (a, b) => a[1].right / a[1].total - b[1].right / b[1].total,
   )
   const mistakes = Object.keys(s.mistakes).length
   const cards = Object.values(s.cards)
   const retained = cards.filter((c) => c.scheduled_days >= 7).length
+  const established = [...seen].filter(
+    (z) =>
+      s.known.includes(z) ||
+      ['recognition', 'recall'].some((track) => s.cards[track + ':' + z]?.scheduled_days >= 7),
+  ).length
+  const nextWeek = Array.from({ length: 7 }, (_, i) => offset(i))
+  const workload = nextWeek.map(() => 0)
+  for (const [key, card] of Object.entries(s.cards)) {
+    const z = key.slice(key.indexOf(':') + 1)
+    if (s.known.includes(z) || s.suspended?.includes(z)) continue
+    const date = today(new Date(card.due))
+    const index = date < nextWeek[0] ? 0 : nextWeek.indexOf(date)
+    if (index >= 0) workload[index]++
+  }
+  const reminder =
+    Object.entries(s.days).filter(
+      ([date, d]) => d.total && (!s.lastExport || date > today(new Date(s.lastExport))),
+    ).length >= 7
   const level = nextLesson(s)
   return (
     <>
@@ -369,8 +446,8 @@ export function Progress() {
         {[
           [streak(s), 'Day streak'],
           [seen.size, 'Words studied'],
-          [accuracy(totals), 'Accuracy'],
-          [Math.floor(totals.seconds / 60), 'Minutes'],
+          [accuracy(assessed), 'Graded accuracy'],
+          [minutesLabel(totals.seconds), 'Study time'],
         ].map(([value, label]) => (
           <div key={label} className="card">
             <b>{value}</b>
@@ -378,6 +455,23 @@ export function Progress() {
           </div>
         ))}
       </div>
+      <details className="metric-info">
+        <summary>How progress is measured</summary>
+        <p>
+          One answer counts toward your streak. A goal day needs {s.goal} active minutes. Words studied
+          include rated, tested and marked-known words. Writing is tracked separately.
+        </p>
+        <p>
+          Graded accuracy excludes flashcard and speaking self-ratings. Listening needs completed
+          playback. A dash means no graded answers yet.
+        </p>
+        {prior > 0 && (
+          <p>
+            {prior} earlier answers remain in your history. Older versions combined self-ratings with
+            graded answers.
+          </p>
+        )}
+      </details>
       <div className="twocol">
         <div className="stack">
           <section className="card stack">
@@ -411,6 +505,35 @@ export function Progress() {
             </div>
           </section>
           <Month s={s} />
+          {cards.length > 0 && (
+            <section className="card stack">
+              <h2>Upcoming reviews</h2>
+              <div className="forecast">
+                {workload.map((n, i) => (
+                  <div key={i}>
+                    <b>{n}</b>
+                    <div style={{ height: Math.round((n * 58) / Math.max(1, ...workload)) + 2 }} />
+                    <small>
+                      {!i
+                        ? 'Today'
+                        : new Date(nextWeek[i] + 'T12:00:00').toLocaleDateString('en-GB', {
+                            weekday: 'short',
+                          })}
+                    </small>
+                  </div>
+                ))}
+              </div>
+              <small>Cards due by the end of each day. Today includes overdue cards.</small>
+              {!!due(s).length && (
+                <button
+                  className="link"
+                  onClick={() => open({ type: 'session', run: run('Review', due(s)) })}
+                >
+                  Review now <ArrowRight size={16} />
+                </button>
+              )}
+            </section>
+          )}
         </div>
         <div className="stack">
           <div className="card stack">
@@ -420,13 +543,19 @@ export function Progress() {
               {s.completed.length} / {lessons.length} lessons · {s.read.length} / {stories.length}{' '}
               stories
             </p>
+            {!!seen.size && (
+              <p>
+                {seen.size - established} words in practice · {established} marked known or at a 7+ day
+                interval
+              </p>
+            )}
             {cards.length > 0 && (
               <p>
                 {retained} / {cards.length} cards at a 7+ day interval
               </p>
             )}
             <button className="link" onClick={() => open({ type: 'level' })}>
-              Check your level <ArrowRight size={16} />
+              Level check <ArrowRight size={16} />
             </button>
           </div>
           <div className="card stack">
@@ -464,8 +593,29 @@ export function Progress() {
                   <progress aria-label={name} max={c.total} value={c.right} />
                 </div>
               ))}
-              <small>Includes self-ratings.</small>
+              <small>Based on graded answers only.</small>
             </div>
+          )}
+          {reminder && (
+            <Row
+              title="Back up progress"
+              sub="At least seven study days since the last export"
+              onClick={() => open({ type: 'settings' })}
+            />
+          )}
+          {!!confidence.length && (
+            <section className="card stack">
+              <h2>Self-rated confidence</h2>
+              {confidence.map(([name, c]) => (
+                <div key={name} className="between">
+                  {name}
+                  <small>
+                    {c.right}/{c.total} · {accuracy(c)}
+                  </small>
+                </div>
+              ))}
+              <small>Hard, Good and Easy count as remembered. Speaking uses your own assessment.</small>
+            </section>
           )}
           {mistakes > 0 && (
             <div className="card rows">

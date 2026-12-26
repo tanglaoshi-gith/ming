@@ -1,0 +1,60 @@
+Greet someone, introduce yourself and ask their name.|我 叫 小林。|My name is Xiaolin.
+Ask where someone is from.|他 是 美国人 吗？|Is he American?
+Introduce a family member.|她 是 我 的 姐姐。|She is my older sister.
+Count people and things.|她 有 三 个 孩子。|She has three children.
+Say when you plan to go somewhere.|他 今天 去 医院。|He is going to the hospital today.
+Ask when someone will be back.|她 几点 到 学校？|What time does she arrive at school?
+Locate a person or object.|学生 在 学校 里。|The students are in the school.
+Describe what someone can do.|我 会 说 一点儿 英语。|I can speak a little English.
+Order a drink.|他 想 喝 一杯 咖啡。|He would like a coffee.
+Invite someone to share a meal.|我们 一起 喝 茶 吧。|Let’s have tea together.
+Explain the order of your routine.|我 先 吃饭 再 洗澡。|I eat first and then take a shower.
+Describe what is in a room.|教室 里 有 一张 桌子。|There is a table in the classroom.
+Describe a nearby landmark.|学校 在 银行 旁边。|The school is next to the bank.
+Explain how to get somewhere.|我 坐 地铁 去 学校。|I take the subway to school.
+Ask how much something costs.|这本 书 多少 钱？|How much is this book?
+Describe an item of clothing.|这件 衣服 很 好看。|This piece of clothing looks nice.
+Describe a change in the weather.|今天 天气 冷 了。|It has turned cold today.
+Talk about a regular hobby.|她 周末 常常 看书。|She often reads on weekends.
+Ask permission before making plans.|我们 可以 明天 来 吗？|Can we come tomorrow?
+Offer a choice between two things.|你 要 茶 还是 咖啡？|Would you like tea or coffee?
+Say what is happening right now.|爸爸 正在 做饭 呢。|Dad is cooking right now.
+Describe something you finished.|她 昨天 买 了 一件 衣服。|She bought a piece of clothing yesterday.
+Ask about past travel.|他 去 过 中国 吗？|Has he been to China?
+Ask how long a visit will last.|你 想 学 多久？|How long would you like to study?
+Make a polite request for help.|请 帮 我 找 一下。|Please help me look for it.
+Explain why you missed an activity.|因为 我 生病 了 所以 没 去 学校。|I was sick, so I didn’t go to school.
+Describe how someone performs a skill.|她 说 得 很 快。|She speaks very quickly.
+Connect two events in your day.|我 下课 以后 去 吃饭。|I go to eat after class.
+Compare two people or things.|今天 比 昨天 冷。|Today is colder than yesterday.
+Express two contrasting feelings.|虽然 我 很 忙 但是 很 开心。|Although I am busy, I am happy.
+Identify something by who bought it.|这是 她 买 的 书。|This is the book she bought.
+Tell someone where to put something.|请 把 书 放 在 桌子上。|Please put the book on the table.
+Explain the result of a search.|她 找 到 了 手机。|She found the phone.
+Ask how far away a place is.|学校 离 这里 有 多远？|How far is the school from here?
+Describe an imminent departure.|我们 快要 到 了。|We are nearly there.
+Describe two activities happening together.|他 一边 听 音乐 一边 做饭。|He listens to music while cooking.
+Describe an activity with a friend.|她 跟 妈妈 一起 买菜。|She shops for groceries with her mother.
+Describe the state of a room.|教室 的 门 开 着。|The classroom door is open.
+Say what you can or cannot perceive.|我 看 不 清楚 你 写 的 字。|I can’t see what you wrote clearly.
+Make a plan that depends on a condition.|如果 下雪 我们 就 不 去 了。|If it snows, we won’t go.
+Describe a gradual change.|我 越来越 喜欢 这里 的 天气 了。|I like the weather here more and more.
+Connect practice with an improvement.|你 越 练习 就 越 自信。|The more you practise, the more confident you become.
+Emphasise when an event took place.|他 是 今天 收到 通知 的。|It was today that he received the notice.
+Describe two strengths in a colleague.|他 不但 聪明 而且 很 努力。|He is both clever and hardworking.
+Describe a later-than-expected arrival.|她 晚上 九点 才 下班。|She didn’t finish work until nine tonight.
+Explain what happened to a damaged item.|电脑 被 哥哥 弄 坏 了。|My older brother broke the computer.
+Recommend a healthy habit.|你 最好 每天 运动 半小时。|You’d better exercise for half an hour each day.
+Add another preference to a list.|除了 咖啡 我 还 喜欢 茶。|Besides coffee, I also like tea.
+Emphasise a surprising observation.|这里 连 夏天 都 很 冷。|It is cold here even in summer.
+Talk about something that happened again.|今天 我们 又 见面 了。|We met again today.
+Explain the purpose of a journey.|为了 节省 时间 我 坐 火车。|I take the train to save time.
+Set a condition for an outing.|只要 有 时间 我们 就 去。|We will go as long as we have time.
+Express a mild complaint politely.|这件 衣服 有点儿 大。|This item of clothing is a little big.
+Talk about a subject that interests you.|她 对 音乐 很 感兴趣。|She is very interested in music.
+Describe something you have never tried.|他 从来 没 喝 过 咖啡。|He has never had coffee.
+Give an approximate price.|这本 书 二十 元 左右。|This book costs about twenty yuan.
+Give an opinion with a reservation.|这双 鞋 不错 不过 有点儿 贵。|These shoes are nice, but a little expensive.
+Describe one event following another immediately.|我 一 下班 就 回家 了。|I went home as soon as I finished work.
+Say what you will do despite an obstacle.|即使 下雨 我 也 要 去。|Even if it rains, I will go.
+Explain what is necessary for improvement.|只有 多 练习 才 能 说 得 好。|Only with more practice can you speak well.

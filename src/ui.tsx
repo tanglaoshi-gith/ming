@@ -1,13 +1,33 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { ChevronRight, Mic, Square, Volume2, X } from 'lucide-react'
 import { tone, type Run, type Word } from './model'
-import { notify, useProfile } from './store'
+import { getState, notify, useProfile } from './store'
 
 export type Page =
-  | { type: 'lesson' | 'story' | 'dialogue'; n: number }
+  | { type: 'lesson' | 'dialogue'; n: number }
   | { type: 'word'; w: Word }
   | { type: 'session'; run: Run }
-  | { type: 'settings' | 'sound' | 'lists' | 'custom' | 'match' | 'mistakes' | 'writing' | 'level' }
+  | {
+      type:
+        | 'settings'
+        | 'sound'
+        | 'lists'
+        | 'custom'
+        | 'match'
+        | 'mistakes'
+        | 'writing'
+        | 'level'
+        | 'plan'
+        | 'basics'
+    }
 export type Tab = 'Today' | 'Learn' | 'Practice' | 'Library' | 'Progress'
 export const Navigation = createContext({
   open: (_p: Page) => {},
@@ -15,6 +35,7 @@ export const Navigation = createContext({
   go: (_t: Tab) => {},
   offline: '',
 })
+export const StudyPage = createContext(false)
 export const useNav = () => useContext(Navigation)
 export function Row({
   title,
@@ -75,17 +96,45 @@ export function Sheet({
   children: ReactNode
   wide?: boolean
 }) {
+  const page = useContext(StudyPage)
+  const heading = useRef<HTMLHeadingElement>(null)
   const ref = useRef<HTMLDialogElement>(null),
     { back } = useNav()
-  useEffect(() => {
-    const el = ref.current!
-    el.showModal()
-    el.querySelector<HTMLElement>('.bar h2')?.focus({ preventScroll: true })
+  useLayoutEffect(() => {
+    const el = ref.current
+    el?.showModal()
+    heading.current?.focus({ preventScroll: true })
     return () => {
-      el.close()
+      el?.close()
       stopSpeech()
     }
   }, [])
+  const Title = page ? 'h1' : 'h2'
+  const body = (
+    <div className="sheetbody">
+      <div className="bar">
+        <Title tabIndex={-1} ref={heading}>
+          {title}
+        </Title>
+        <button className="round" aria-label="Close" onClick={back}>
+          <X size={21} />
+        </button>
+      </div>
+      {children}
+    </div>
+  )
+  if (page)
+    return (
+      <main
+        className={'study-page' + (wide ? ' wide' : '')}
+        aria-label={title}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && !e.defaultPrevented) back()
+        }}
+      >
+        {body}
+      </main>
+    )
   return (
     <dialog
       ref={ref}
@@ -99,15 +148,7 @@ export function Sheet({
         if (e.target === ref.current) back()
       }}
     >
-      <div className="sheetbody">
-        <div className="bar">
-          <h2 tabIndex={-1}>{title}</h2>
-          <button className="round" aria-label="Close" onClick={back}>
-            <X size={21} />
-          </button>
-        </div>
-        {children}
-      </div>
+      {body}
     </dialog>
   )
 }
@@ -125,9 +166,11 @@ export function Py({ p }: { p: string }) {
   )
 }
 const findVoice = () =>
-  window.speechSynthesis
-    ?.getVoices()
-    .find((v) => v.localService && /^(zh[-_]CN|zh[-_]Hans|cmn[-_]CN)/i.test(v.lang))
+  typeof SpeechSynthesisUtterance === 'undefined'
+    ? undefined
+    : window.speechSynthesis
+        ?.getVoices()
+        .find((v) => v.localService && /^(zh[-_]CN|zh[-_]Hans|cmn[-_]CN)/i.test(v.lang))
 export function useVoice() {
   const [available, set] = useState(!!findVoice())
   useEffect(() => {
@@ -140,8 +183,10 @@ export function useVoice() {
 }
 // Some system voices omit the end event on cancel. Clear the playback state first.
 let speaking: SpeechSynthesisUtterance | undefined
+let speechTimer = 0
 let indicate: ((playing: boolean) => void) | undefined
 function finishSpeech() {
+  window.clearTimeout(speechTimer)
   indicate?.(false)
   speaking = undefined
   indicate = undefined
@@ -155,6 +200,7 @@ export function say(
   slow = false,
   onFail?: () => void,
   onPlaying?: (playing: boolean) => void,
+  onHeard?: () => void,
 ) {
   const voice = findVoice()
   if (!voice) {
@@ -168,12 +214,17 @@ export function say(
   indicate = onPlaying
   u.lang = voice.lang
   u.voice = voice
-  u.rate = slow ? 0.62 : 0.9
+  u.rate = slow ? 0.62 : getState().slow ? 0.76 : 0.9
+  let started = false
   u.onstart = () => {
+    started = true
     if (speaking === u) indicate?.(true)
   }
   u.onend = () => {
-    if (speaking === u) finishSpeech()
+    if (speaking !== u) return
+    finishSpeech()
+    if (started) onHeard?.()
+    else onFail?.()
   }
   u.onerror = (e) => {
     if (speaking !== u) return
@@ -183,24 +234,43 @@ export function say(
       notify('Audio unavailable. Check your Mandarin voice in Settings.')
     }
   }
-  window.speechSynthesis.speak(u)
+  speechTimer = window.setTimeout(
+    () => {
+      if (speaking !== u) return
+      stopSpeech()
+      onFail?.()
+      notify('Playback timed out. Check your Mandarin voice in Settings.')
+    },
+    Math.max(8000, text.length * 1200 + 3500),
+  )
+  try {
+    window.speechSynthesis.speak(u)
+  } catch {
+    finishSpeech()
+    onFail?.()
+    notify('Audio unavailable. Check your Mandarin voice in Settings.')
+  }
 }
 export function AudioButton({
   z,
   slow = false,
   onFail,
+  onHeard,
+  label,
 }: {
   z: string
   slow?: boolean
   onFail?: () => void
+  onHeard?: () => void
+  label?: string
 }) {
   const [playing, setPlaying] = useState(false)
   return (
     <button
       className={slow ? 'slow' : 'round sound'}
-      aria-label={slow ? 'Play slowly' : 'Play pronunciation'}
+      aria-label={label ?? (slow ? 'Play slowly' : 'Play pronunciation') + ' for ' + z}
       data-playing={playing || undefined}
-      onClick={() => say(z, slow, onFail, setPlaying)}
+      onClick={() => say(z, slow, onFail, setPlaying, onHeard)}
     >
       {slow ? 'Slow' : <Volume2 size={21} />}
     </button>
@@ -291,7 +361,9 @@ export function Recorder() {
       </button>
       {url && !recording && <audio controls src={url} />}
       <small>
-        {error ? 'Allow microphone access to record.' : 'Recordings are deleted when you leave.'}
+        {error
+          ? 'Microphone unavailable. Allow microphone access and try again, or practise aloud without recording.'
+          : 'Recordings are deleted when you leave.'}
       </small>
     </div>
   )

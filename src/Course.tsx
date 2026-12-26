@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, Bookmark, CheckCircle2, ChevronRight, Plus } from 'lucide-react'
+import { useFilter } from './routes'
+import { drillRun, mix } from './practice'
 import { Shortcuts } from './Home'
 import { covers, readingPage, type Cover } from './Features'
 import {
@@ -8,7 +10,9 @@ import {
   due,
   lessons,
   lessonRun,
-  lessonTask,
+  grammarRun,
+  lessonProgress,
+  weakestSkill,
   levels,
   nextLesson,
   poolFor,
@@ -19,7 +23,6 @@ import {
   wordFor,
   words,
   type Mode,
-  type Task,
   type Word,
 } from './model'
 import { activity, save, useProfile } from './store'
@@ -30,8 +33,8 @@ export function Learn() {
   const s = useProfile(),
     { open } = useNav(),
     n = nextLesson(s)
-  const [tab, set] = useState(0),
-    [unit, choose] = useState(Math.floor(n / 10))
+  const [tab, set] = useFilter('learn', 0),
+    [unit, choose] = useFilter('unit', Math.floor(n / 10))
   const group = lessons.slice(unit * 10, unit * 10 + 10)
   const completed = group.filter((_, i) => s.completed.includes(unit * 10 + i)).length
   const lead = Math.floor(n / 10) === unit ? n : unit * 10
@@ -68,7 +71,7 @@ export function Learn() {
                     {s.completed.includes(lead) ? ' · Complete' : ''}
                   </span>
                   <strong>{tab ? current.grammar : current.title}</strong>
-                  <small>{tab ? current.title : current.grammar}</small>
+                  <small>{tab ? current.title : current.objective}</small>
                   <ArrowRight size={22} />
                 </span>
                 <span className="lesson-phrase">
@@ -76,6 +79,13 @@ export function Learn() {
                   {s.pinyin && <Py p={current.p} />}
                 </span>
               </button>
+              {unit === 0 && tab === 0 && (
+                <Row
+                  title="Mandarin essentials"
+                  sub="Pinyin, tones and characters"
+                  onClick={() => open({ type: 'basics' })}
+                />
+              )}
               <div className="course-list">
                 {group.map((l, i) => {
                   const id = i + unit * 10
@@ -181,44 +191,94 @@ export function WordRow({ w }: { w: Word }) {
 export function Lesson({ n }: { n: number }) {
   const s = useProfile(),
     { open } = useNav(),
-    l = lessons[n]
+    l = lessons[n],
+    done = s.completed.includes(n)
+  const [py, showPy] = useState(s.pinyin),
+    [english, showEnglish] = useState(s.english !== false)
+  const duration = Math.max(3, Math.round(lessonRun(s, n).tasks.length * 0.45))
+  const unit = Math.floor(n / 10)
   return (
     <Sheet title={'Lesson ' + (n + 1)}>
-      <div className="stack">
-        <h1>{l.title}</h1>
-        <div className="panel stack">
-          <h3>{l.grammar}</h3>
-          <p>{l.note}</p>
-          <Phrase w={l} show={s.pinyin} />
+      <article className="lesson-body stack">
+        <div>
+          <span className="kicker">
+            Unit {unit + 1} · {levels[unit]} ·{' '}
+            {n < 10 ? 'Beginner' : n < 30 ? 'Elementary' : 'Lower intermediate'}
+          </span>
+          <h2 className="title">{l.title}</h2>
+          <p>{l.objective}</p>
         </div>
-        <Start onClick={() => open({ type: 'session', run: lessonRun(s, n) })}>Study lesson</Start>
-        <button
-          className="secondary"
-          onClick={() =>
-            open({
-              type: 'session',
-              run: run('Grammar practice', [
-                lessonTask('blank', n),
-                lessonTask('correct', n),
-                lessonTask('order', n),
-              ]),
-            })
-          }
-        >
-          Practise grammar
-        </button>
-        <div className="between">
+        <section className="pattern">
+          <Phrase w={l} show={py} translation={english} />
+          <div className="chips justify-center">
+            <button className="chip" aria-pressed={py} onClick={() => showPy(!py)}>
+              Pinyin
+            </button>
+            <button className="chip" aria-pressed={english} onClick={() => showEnglish(!english)}>
+              English
+            </button>
+          </div>
+        </section>
+        <div className="lesson-action">
+          <small>
+            {done ? 'Complete' : lessonProgress(s, n) + '% seen'} · {l.ids.length} words · 1 pattern · ~
+            {duration} min
+          </small>
+          <Start onClick={() => open({ type: 'session', run: lessonRun(s, n) })}>
+            {done ? 'Review lesson' : 'Start lesson'}
+          </Start>
+        </div>
+        <section>
+          <h2>{l.grammar}</h2>
+          <p>{l.note}</p>
+          <div className="between application">
+            <div>
+              <strong lang="zh-CN">{l.alternate.z}</strong>
+              {py && <Py p={l.alternate.p} />}
+              {english && <p>{l.alternate.en}</p>}
+            </div>
+            <AudioButton z={l.alternate.z} />
+          </div>
+          <button className="secondary" onClick={() => open({ type: 'session', run: grammarRun(n) })}>
+            Practise grammar
+          </button>
+          {n === 0 && (
+            <Row
+              title="Meeting a classmate"
+              sub="Listen and introduce yourself"
+              onClick={() => open({ type: 'dialogue', n: 0 })}
+            />
+          )}
+        </section>
+        <section>
           <h2>Vocabulary</h2>
+          <div className="rows">
+            {l.ids.map((z) => (
+              <WordRow key={z} w={wordFor(s, z)} />
+            ))}
+          </div>
+        </section>
+        <div className="completion">
+          <small>
+            Completion records that you studied this lesson. Review intervals track retention separately.
+          </small>
           <button className="link" onClick={() => save({ completed: toggle(s.completed, n) })}>
-            {s.completed.includes(n) ? 'Undo completion' : 'Mark complete'}
+            {done ? 'Undo completion' : 'Mark complete'}
           </button>
         </div>
-        <div className="rows">
-          {l.ids.map((z) => (
-            <WordRow key={z} w={wordFor(s, z)} />
-          ))}
+        <div className="between">
+          {n > 0 && (
+            <button className="link" onClick={() => open({ type: 'lesson', n: n - 1 })}>
+              ← Previous lesson
+            </button>
+          )}
+          {n + 1 < lessons.length && (
+            <button className="link" onClick={() => open({ type: 'lesson', n: n + 1 })}>
+              Next lesson <ArrowRight size={17} />
+            </button>
+          )}
         </div>
-      </div>
+      </article>
     </Sheet>
   )
 }
@@ -226,7 +286,7 @@ export function Dialogue({ n }: { n: number }) {
   const { lines, title } = dialogues[n],
     s = useProfile(),
     { go } = useNav()
-  const [branch, choose] = useState(0)
+  const [branch, choose] = useFilter('reply', 0)
   return (
     <Sheet title={title}>
       <div className="stack">
@@ -235,7 +295,7 @@ export function Dialogue({ n }: { n: number }) {
         </div>
         {!branch ? (
           <>
-            <h3>How would you reply?</h3>
+            <h2>How would you reply?</h2>
             {[1, 3].map((i) => (
               <button key={i} className="choice" onClick={() => choose(i)}>
                 <strong lang="zh-CN">{lines[i].z}</strong>
@@ -284,15 +344,6 @@ const drills = [
   ['Fill the blank', 'blank'],
   ['Error correction', 'correct'],
 ] as const
-const mix: Mode[] = ['meaning', 'translate', 'listen', 'pinyin', 'order', 'blank', 'speak']
-export function practiceTasks(pool: string[], kind: string, n: number, count: number) {
-  const a = shuffle(pool)
-  return Array.from({ length: Math.min(count, a.length) }, (_, i): Task => {
-    const mode = kind === 'mix' ? mix[i % mix.length] : kind === 'timed' ? 'meaning' : (kind as Mode)
-    if (['order', 'blank', 'correct'].includes(mode)) return lessonTask(mode, (n + i) % lessons.length)
-    return { kind: mode, z: a[i] }
-  })
-}
 export function Practice() {
   const s = useProfile(),
     { open } = useNav(),
@@ -301,14 +352,16 @@ export function Practice() {
   function start(k: string, title: string) {
     if (k === 'write') return open({ type: 'writing' })
     if (k === 'sound' || k === 'match') return open({ type: k })
-    const pool =
-      k === 'tones'
-        ? words.filter((w) => w.z.length === 2 && w.p.split(' ').length === 2).map((w) => w.z)
-        : poolFor(s)
-    open({
-      type: 'session',
-      run: run(title, practiceTasks(pool, k, nextLesson(s), 10), { timed: k === 'timed' }),
-    })
+    open({ type: 'session', run: drillRun(s, k, title) })
+  }
+  const weak = weakestSkill(s)
+  const target: Record<string, string> = {
+    Listening: 'listen',
+    Recall: 'translate',
+    Tones: 'tones',
+    Grammar: 'order',
+    Pinyin: 'pinyin',
+    Writing: 'write',
   }
   return (
     <>
@@ -318,6 +371,33 @@ export function Practice() {
           <Plus size={18} />
           Custom quiz
         </button>
+      </div>
+      <div className="recommend">
+        {d.length ? (
+          <Row
+            title={'Review ' + d.length + (d.length === 1 ? ' card' : ' cards')}
+            sub="Due now"
+            onClick={() => open({ type: 'session', run: run('Review', d) })}
+          />
+        ) : errors ? (
+          <Row
+            title={'Revisit ' + errors + (errors === 1 ? ' mistake' : ' mistakes')}
+            sub="Recommended"
+            onClick={() => open({ type: 'mistakes' })}
+          />
+        ) : weak && target[weak[0]] ? (
+          <Row
+            title={'Practise ' + weak[0].toLowerCase()}
+            sub={weak[1].right + ' of ' + weak[1].total + ' correct'}
+            onClick={() => start(target[weak[0]], weak[0])}
+          />
+        ) : (
+          <Row
+            title="Mandarin essentials"
+            sub="Pinyin, tones and characters"
+            onClick={() => open({ type: 'basics' })}
+          />
+        )}
       </div>
       <Shortcuts start={start} bilingual />
       <div className="twocol">
@@ -389,6 +469,9 @@ export function Custom() {
               meaning: 'Recognize',
               translate: 'Translate',
               flash: 'Flashcards',
+              reverse: 'Reverse flashcards',
+              sentence: 'Sentence flashcards',
+              characters: 'Character-only flashcards',
               listen: 'Listening',
               speak: 'Speaking',
               dictate: 'Dictation',
@@ -417,7 +500,13 @@ export function Custom() {
                   'Custom quiz',
                   shuffle(pool)
                     .slice(0, size)
-                    .map((z, i) => ({ kind: mode === 'mix' ? mix[i % 4] : (mode as Mode), z })),
+                    .map((z, i) =>
+                      mode === 'reverse'
+                        ? { kind: 'flash', z, reverse: true }
+                        : mode === 'characters' || mode === 'sentence'
+                          ? { kind: 'flash', z, format: mode }
+                          : { kind: mode === 'mix' ? mix[i % 4] : (mode as Mode), z },
+                    ),
                 ),
               })
             }

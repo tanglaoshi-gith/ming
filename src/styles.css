@@ -558,9 +558,6 @@ dialog {
   max-height: 90dvh;
   overscroll-behavior: contain;
 }
-dialog.wide {
-  max-width: min(94%, 620px);
-}
 
 .sheetbody {
   padding: 0 28px 30px;
@@ -574,7 +571,7 @@ dialog.wide {
   margin-bottom: 23px;
   border-bottom: 1px solid var(--line);
 }
-.bar h2 {
+.bar :is(h1, h2) {
   font: 445 27px/1.12 var(--display);
   padding-top: 0.13em;
 }
@@ -1001,19 +998,19 @@ dialog[open]:not(:last-of-type)::backdrop {
   -webkit-backdrop-filter: none;
 }
 
-.bar h2 {
+.bar :is(h1, h2) {
   letter-spacing: -0.018em;
 }
-.bar h2:focus {
+.bar :is(h1, h2):focus {
   outline: none;
 }
 
-dialog.wide .sheetbody {
+.wide .sheetbody {
   display: flex;
   flex-direction: column;
   min-height: min(700px, 89dvh);
 }
-dialog.wide .sheetbody > .stack {
+.wide .sheetbody > .stack {
   flex: 1;
   justify-content: center;
 }
@@ -1023,15 +1020,15 @@ dialog.wide .sheetbody > .stack {
 .session-position progress {
   flex-shrink: 1;
 }
-dialog.wide progress::-webkit-progress-value {
+.wide progress::-webkit-progress-value {
   transition: width 0.25s ease;
 }
 /* Anchor the prompt as the translation and example appear. */
-dialog.wide .exercise-flash {
+.wide .exercise-flash {
   justify-content: flex-start;
   padding-top: clamp(16px, calc(30dvh - 190px), 56px);
 }
-dialog.wide .exercise-flash .eyebrow {
+.wide .exercise-flash .eyebrow {
   margin-top: auto;
 }
 .exercise-flash .phrase p {
@@ -1114,7 +1111,7 @@ dialog.wide .exercise-flash .eyebrow {
   color: var(--success);
   background: var(--yesbg);
 }
-dialog.wide .between > small {
+.wide .between > small {
   font-size: 13px;
   letter-spacing: 0.01em;
   font-weight: 530;
@@ -1308,8 +1305,7 @@ dialog.wide .between > small {
   .stats .card:nth-child(even) {
     padding-left: 24px;
   }
-  dialog,
-  dialog.wide {
+  dialog {
     max-width: 100%;
     max-height: calc(100dvh - env(safe-area-inset-top) - 16px);
     margin: auto auto 0;
@@ -1328,7 +1324,7 @@ dialog.wide .between > small {
   .exercise {
     padding-top: 16px;
   }
-  dialog.wide .sheetbody {
+  .wide .sheetbody {
     min-height: min(760px, 88dvh);
   }
   .exercise > .phrase .han {
@@ -1373,7 +1369,7 @@ dialog.wide .between > small {
   }
 }
 @media (max-height: 740px) {
-  dialog.wide .exercise-flash {
+  .wide .exercise-flash {
     gap: 12px;
     padding-top: 8px;
   }
@@ -1438,7 +1434,7 @@ dialog.wide .between > small {
     transition: none !important;
     animation: none !important;
   }
-  dialog.wide progress::-webkit-progress-value {
+  .wide progress::-webkit-progress-value {
     transition: none;
   }
 }
