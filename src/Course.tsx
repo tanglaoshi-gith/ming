@@ -11,7 +11,10 @@ import {
   lessons,
   lessonRun,
   grammarRun,
-  lessonProgress,
+  lessonExposure,
+  quantity,
+  recallTask,
+  scheduleIntroduction,
   weakestSkill,
   levels,
   nextLesson,
@@ -26,7 +29,19 @@ import {
   type Word,
 } from './model'
 import { activity, save, useProfile } from './store'
-import { AudioButton, Phrase, Py, Recorder, Row, Section, Segments, Sheet, Start, useNav } from './ui'
+import {
+  AudioButton,
+  Phrase,
+  Py,
+  Recorder,
+  Row,
+  Section,
+  Segments,
+  Sheet,
+  Start,
+  StudyLine,
+  useNav,
+} from './ui'
 import { Annotated } from './Session'
 
 export function Learn() {
@@ -190,15 +205,25 @@ export function WordRow({ w }: { w: Word }) {
 }
 export function Lesson({ n }: { n: number }) {
   const s = useProfile(),
-    { open } = useNav(),
+    { open, lessonExit } = useNav(),
     l = lessons[n],
     done = s.completed.includes(n)
-  const [py, showPy] = useState(s.pinyin),
-    [english, showEnglish] = useState(s.english !== false)
+  const [py, showPy] = useFilter('hintPinyin', s.pinyin),
+    [english, showEnglish] = useFilter('hintEnglish', s.english !== false),
+    [reply, showReply] = useFilter('showReply', false)
+  const example = (
+    <div className="between application" id="lesson-example">
+      <div>
+        <StudyLine w={l.alternate} show={py} compact />
+        {english && <p>{l.alternate.en}</p>}
+      </div>
+      <AudioButton z={l.alternate.z} />
+    </div>
+  )
   const duration = Math.max(3, Math.round(lessonRun(s, n).tasks.length * 0.45))
   const unit = Math.floor(n / 10)
   return (
-    <Sheet title={'Lesson ' + (n + 1)}>
+    <Sheet title={'Lesson ' + (n + 1)} exit={lessonExit}>
       <article className="lesson-body stack">
         <div>
           <span className="kicker">
@@ -210,7 +235,21 @@ export function Lesson({ n }: { n: number }) {
         </div>
         <section className="pattern">
           <Phrase w={l} show={py} translation={english} />
-          <div className="chips justify-center">
+          {n === 0 && (
+            <>
+              <button
+                className="link reply-toggle"
+                aria-expanded={reply}
+                aria-controls="lesson-example"
+                onClick={() => showReply(!reply)}
+              >
+                {reply ? 'Hide reply' : 'See the reply'}
+              </button>
+              {reply && example}
+            </>
+          )}
+          <div className="chips justify-center" role="group" aria-label="Hints for both examples">
+            <small>Both examples</small>
             <button className="chip" aria-pressed={py} onClick={() => showPy(!py)}>
               Pinyin
             </button>
@@ -221,8 +260,8 @@ export function Lesson({ n }: { n: number }) {
         </section>
         <div className="lesson-action">
           <small>
-            {done ? 'Complete' : lessonProgress(s, n) + '% seen'} · {l.ids.length} words · 1 pattern · ~
-            {duration} min
+            {done ? 'Complete · ' + quantity(l.ids.length, 'word') : lessonExposure(s, n)} · 1 pattern ·
+            ~{duration} min
           </small>
           <Start onClick={() => open({ type: 'session', run: lessonRun(s, n) })}>
             {done ? 'Review lesson' : 'Start lesson'}
@@ -231,17 +270,22 @@ export function Lesson({ n }: { n: number }) {
         <section>
           <h2>{l.grammar}</h2>
           <p>{l.note}</p>
-          <div className="between application">
-            <div>
-              <strong lang="zh-CN">{l.alternate.z}</strong>
-              {py && <Py p={l.alternate.p} />}
-              {english && <p>{l.alternate.en}</p>}
-            </div>
-            <AudioButton z={l.alternate.z} />
-          </div>
+          {!(n === 0 && reply) && example}
           <button className="secondary" onClick={() => open({ type: 'session', run: grammarRun(n) })}>
             Practise grammar
           </button>
+          {n === 0 && (
+            <Row
+              title="Introduce yourself"
+              sub="Speak or type from memory"
+              onClick={() =>
+                open({
+                  type: 'session',
+                  run: run('Introductions', [recallTask('introduce')], { sourceLesson: 0 }),
+                })
+              }
+            />
+          )}
           {n === 0 && (
             <Row
               title="Meeting a classmate"
@@ -262,7 +306,15 @@ export function Lesson({ n }: { n: number }) {
           <small>
             Completion records that you studied this lesson. Review intervals track retention separately.
           </small>
-          <button className="link" onClick={() => save({ completed: toggle(s.completed, n) })}>
+          <button
+            className="link"
+            onClick={() =>
+              save({
+                completed: toggle(s.completed, n),
+                ...(n === 0 && !done ? { introduction: scheduleIntroduction(s) } : {}),
+              })
+            }
+          >
             {done ? 'Undo completion' : 'Mark complete'}
           </button>
         </div>
@@ -375,13 +427,13 @@ export function Practice() {
       <div className="recommend">
         {d.length ? (
           <Row
-            title={'Review ' + d.length + (d.length === 1 ? ' card' : ' cards')}
+            title={'Review ' + quantity(d.length, 'card')}
             sub="Due now"
             onClick={() => open({ type: 'session', run: run('Review', d) })}
           />
         ) : errors ? (
           <Row
-            title={'Revisit ' + errors + (errors === 1 ? ' mistake' : ' mistakes')}
+            title={'Revisit ' + quantity(errors, 'mistake')}
             sub="Recommended"
             onClick={() => open({ type: 'mistakes' })}
           />

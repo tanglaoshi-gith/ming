@@ -32,14 +32,14 @@ export function Features() {
   const duration = (plan.minutes ?? s.goal) + ' min'
   const start = () => open({ type: 'session', run: plan })
   const dailyAction = resume ? 'Resume session' : 'Start session'
-  const detail = resume ? resume.index + 1 + ' / ' + resume.tasks.length : duration
+  const detail = resume ? 'Question ' + (resume.index + 1) + ' of ' + resume.tasks.length : duration
   const items = [
     {
       art: 'river',
       title: first ? 'First introductions' : 'Daily practice',
       label: new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
       action: first ? 'Start first lesson' : dailyAction,
-      detail: first ? '' : detail,
+      detail: first || resume ? '' : detail,
       launch: () => (first ? open({ type: 'lesson', n: 0 }) : start()),
     },
     {
@@ -111,12 +111,22 @@ export function Features() {
               <span className="kicker">{item.label}</span>
             )}
             <h1>{item.title}</h1>
-            {index === 0 && <p>{first ? 'Greet someone and ask their name.' : planSummary(plan)}</p>}
+            {index === 0 && (
+              <p id="plan-caption">
+                {first
+                  ? 'Greet someone and ask their name.'
+                  : resume
+                    ? 'Next up · ' + detail
+                    : planSummary(plan)}
+              </p>
+            )}
           </div>
           <div className="hero-actions">
             <button
               className="launch"
-              aria-describedby={item.detail ? 'session-detail' : undefined}
+              aria-describedby={
+                item.detail ? 'session-detail' : index === 0 && resume ? 'plan-caption' : undefined
+              }
               onClick={item.launch}
             >
               {index === 0 && !first && <Play size={14} fill="currentColor" aria-hidden="true" />}
@@ -125,7 +135,7 @@ export function Features() {
                 <span id="session-detail" aria-hidden="true">
                   {item.detail}
                 </span>
-              ) : (
+              ) : index === 0 && !first ? null : (
                 <ArrowRight size={17} aria-hidden="true" />
               )}
             </button>
@@ -179,7 +189,7 @@ export function Features() {
               <SlidersHorizontal aria-hidden="true" size={15} />
               Daily practice · {duration}
             </span>
-            <small>{planSummary(plan)}</small>
+            <small>{resume ? 'Next up · ' + detail : planSummary(plan)}</small>
           </button>
           <button className="link" aria-label={dailyAction} aria-description={detail} onClick={start}>
             {dailyAction}

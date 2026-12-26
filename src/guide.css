@@ -143,12 +143,10 @@ dialog .phrase .han.sentence {
   gap: 14px;
 }
 .undo-row,
-.reading-mode,
 .reader-meta {
   justify-content: space-between;
 }
 .undo-row button,
-.reading-mode button,
 .reader-meta button {
   min-height: 44px;
 }
@@ -262,7 +260,164 @@ details:not(.preferences details) > p {
   letter-spacing: 0.01em;
 }
 .pattern .chips {
-  margin-top: 24px;
+  margin-top: 16px;
+  align-items: center;
+}
+.pattern .chip[aria-pressed='true'] {
+  background: var(--button);
+  color: var(--onbutton);
+}
+.pattern .chips small {
+  margin-right: 6px;
+}
+.lesson-exit {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 520;
+  color: var(--accent);
+}
+.lesson-exit svg {
+  transition: transform 0.2s var(--ease);
+}
+.lesson-exit:hover svg {
+  transform: translateX(-2px);
+}
+.pattern {
+  text-align: center;
+}
+.pattern .application {
+  margin: 4px auto;
+  padding: 18px 0;
+  max-width: 430px;
+  border-block: 1px solid var(--line);
+  text-align: left;
+}
+.pattern .application p {
+  margin: 0;
+}
+.pattern .reply-toggle {
+  margin-inline: auto;
+}
+.lesson-body .pattern .han {
+  font-size: calc(clamp(30px, 5vw, 47px) * var(--scale));
+}
+.lesson-body section > p + .secondary {
+  margin-top: 22px;
+}
+.sheetbody .phrase rt .py,
+.sheetbody .application rt .py {
+  display: inline;
+  font: 450 15px/1.6 var(--sans);
+  letter-spacing: 0;
+  padding: 0 2px;
+}
+.sheetbody ruby {
+  ruby-position: under;
+  line-height: 1.75;
+}
+.aligned-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.sheetbody rt {
+  text-align: center;
+}
+.study-page .card-prompt,
+.reading-cue {
+  font: 475 17px/1.5 var(--sans);
+  color: var(--muted);
+  text-wrap: balance;
+  letter-spacing: -0.01em;
+}
+.study-page .reading-cue {
+  max-width: 330px;
+  margin-inline: auto;
+}
+.exercise .free-recall h2 {
+  font: 430 clamp(27px, 4vw, 36px)/1.2 var(--display);
+  text-wrap: balance;
+}
+.free-recall .phrase .han {
+  font-size: calc(30px * var(--scale));
+}
+.free-recall input {
+  min-height: 48px;
+  text-align: center;
+}
+.free-recall audio {
+  max-width: 100%;
+}
+.plan-audio small {
+  margin-top: 5px;
+}
+.plan-audio label {
+  min-height: 44px;
+}
+.round-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.round-counts span {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+}
+.round-counts b {
+  color: var(--ink);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.page-progress > .round-counts {
+  margin: -10px 0 24px;
+  font-size: 16px;
+}
+.page-progress .card .round-counts {
+  margin-top: 6px;
+}
+.page-progress .card .round-counts span {
+  flex: auto;
+  justify-content: space-between;
+}
+.stats .card small {
+  display: block;
+  text-wrap: balance;
+}
+@media (max-width: 560px) {
+  .lesson-exit span {
+    display: none;
+  }
+  .lesson-exit {
+    background: var(--quiet);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+  }
+  .page-progress > .round-counts {
+    margin-top: 0;
+    font-size: 15px;
+  }
+  .page-progress .round-counts span {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .pattern .chips small {
+    width: 100%;
+    margin-right: 0;
+  }
+  .study-page .card-prompt,
+  .reading-cue {
+    font-size: 16px;
+  }
+  .pattern {
+    padding: 20px 12px;
+  }
 }
 .lesson-body .title {
   margin-top: 14px;
@@ -414,7 +569,7 @@ textarea {
   .study-page .exercise-flash .panel strong {
     font-size: calc(21px * var(--scale));
   }
-  .study-page .exercise > .phrase > div:first-child {
+  .study-page .exercise > .phrase > .pronunciation {
     margin-top: 13px;
   }
   .metric-info {

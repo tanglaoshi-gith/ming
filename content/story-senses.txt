@@ -1,0 +1,36 @@
+2|喝茶|hē chá|to drink tea|爸爸喝茶。|Dad drinks tea.
+3|只|zhī|counter for animals|一只小猫|a kitten
+3|的|de|particle after a description|白色的|white
+5|给|gěi|to give|我给妹妹两个。|I gave my younger sister two.
+6|没有|méi yǒu|there is no|下午没有课。|There’s no class this afternoon.
+7|路|lù|bus route|三路车|bus number three
+7|上|shàng|to get on|我上了二路车。|I got on bus number two.
+7|换|huàn|to change buses|下一站可以换车。|You can change buses at the next stop.
+8|做|zuò|to cook|妈妈做了鱼和饺子。|Mum cooked fish and dumplings.
+9|不大|bú dà|not big|我的房间不大|My room isn’t big.
+10|忘|wàng|to forget|大家都忘了|Everyone forgot.
+10|买好|mǎi hǎo|to finish buying|我们已经买好了蛋糕|We’ve already bought a cake.
+10|还|hái|also|还准备了一首歌|We also prepared a song.
+10|首|shǒu|counter for songs or poems|一首歌|one song
+10|歌|gē|song|一首歌|one song
+11|起|qǐ|to get up|以前我总是起得很晚。|I used to get up very late.
+12|好多|hǎo duō|much better|我的成绩比上次好多了。|My score was much better than last time.
+13|给|gěi|to (someone you call)|给自己的手机打了个电话|I called my own mobile phone.
+13|打|dǎ|to make a call|打了个电话|made a phone call
+14|笑|xiào|to smile|她笑着说|she said with a smile
+15|束|shù|a bunch of flowers|一束花|a bunch of flowers
+16|站|zhàn|a stop|提前一站下车|get off one stop early
+16|一家|yì jiā|one (shop or business)|一家很安静的书店|a very quiet bookshop
+16|运动|yùn dòng|to exercise|为了多运动|to get more exercise
+17|开口|kāi kǒu|to start speaking|我不敢开口说汉语。|I didn’t dare speak Mandarin.
+17|另一半|lìng yí bàn|the other half|另一半时间说英语|speak English the other half of the time
+18|座|zuò|counter for bridges and buildings|那座小桥|that little bridge
+18|小桥|xiǎo qiáo|small bridge|那座小桥|that little bridge
+18|那是|nà shì|that is|那是妈妈的家乡|That’s Mum’s hometown.
+19|还是|hái shi|still, despite that|我还是去了广场。|I still went to the square.
+19|正|zhèng|right then|很多人正坐在外面听音乐。|Many people were sitting outside listening to music.
+19|歌|gē|song|喜欢的歌|songs I like
+19|交|jiāo|to make friends|交了两个新朋友|made two new friends
+20|一句话|yí jù huà|one sentence|写一句话|write one sentence
+20|多|duō|more than|三百多句|over three hundred sentences
+20|句|jù|counter for sentences|三百多句|over three hundred sentences

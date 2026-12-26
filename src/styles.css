@@ -1073,7 +1073,7 @@ dialog[open]:not(:last-of-type)::backdrop {
   margin-block: 0;
   padding: 16px 0 22px;
 }
-.exercise > .phrase > div:first-child {
+.exercise > .phrase > .pronunciation {
   order: 1;
   margin-top: 24px;
 }
@@ -1336,7 +1336,7 @@ dialog[open]:not(:last-of-type)::backdrop {
   .exercise:not(.exercise-flash) > .phrase {
     padding-block: 6px;
   }
-  .exercise:not(.exercise-flash) > .phrase > div:first-child {
+  .exercise:not(.exercise-flash) > .phrase > .pronunciation {
     margin-top: 12px;
   }
   .sheetbody .primary,
@@ -1376,7 +1376,7 @@ dialog[open]:not(:last-of-type)::backdrop {
   .exercise-flash > .phrase {
     padding-block: 10px 6px;
   }
-  .exercise-flash > .phrase > div:first-child {
+  .exercise-flash > .phrase > .pronunciation {
     margin-top: 14px;
   }
 }

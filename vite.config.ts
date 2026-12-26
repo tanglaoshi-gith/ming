@@ -26,8 +26,16 @@ export default defineConfig({
           .sort()
         const hash = createHash('sha256')
         for (const path of [...assets, 'sw.js']) hash.update(path).update(readFileSync('dist/' + path))
+        // Embed the loaded release ID in the page itself. An updated worker
+        // may already control the tab while it still displays the old build.
+        const version = hash.digest('hex').slice(0, 14)
+        const html = readFileSync('dist/index.html', 'utf8')
+        writeFileSync(
+          'dist/index.html',
+          html.replace('</head>', `<meta name="ming-build" content="${version}"></head>`),
+        )
         const worker = readFileSync('dist/sw.js', 'utf8')
-          .replace('__VERSION__', hash.digest('hex').slice(0, 14))
+          .replace('__VERSION__', version)
           .replace('/*ASSETS*/', JSON.stringify(assets))
         writeFileSync('dist/sw.js', worker)
       },

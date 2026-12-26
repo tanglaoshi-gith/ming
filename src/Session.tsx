@@ -6,6 +6,10 @@ import {
   accuracy,
   asReading,
   count,
+  gradedScore,
+  quantity,
+  recallPrompts,
+  scheduleIntroduction,
   encountered,
   interval,
   isAudio,
@@ -27,6 +31,7 @@ import {
   today,
   tone,
   wordFor,
+  validOrder,
   words,
   type Run,
   type Task,
@@ -34,7 +39,7 @@ import {
 } from './model'
 import { getState, save, useProfile } from './store'
 import { AudioButton, Phrase, Py, Recorder, Sheet, Start, stopSpeech, useNav, useVoice } from './ui'
-import { say } from './ui'
+import { say, voiceAvailable } from './ui'
 import { checkpoint } from './routes'
 import { AudioHelp } from './Guide'
 import { Writer, StrokeCount } from './Writing'
@@ -70,7 +75,7 @@ export function Annotated({
       )}
       <div className="reading" lang="zh-CN">
         {line.tokens.map((k, i) => {
-          const w = wordFor(s, k)
+          const w = wordFor(s, k, reading ? stories.indexOf(line) : undefined)
           return w.en ? (
             <button
               key={i}
@@ -293,6 +298,45 @@ function RatingButtons({ t, advance }: { t: Task; advance: (grade: Grade) => voi
     </div>
   )
 }
+const numberTargets = '.ratings button,.options button,.exercise-order .chips button'
+const advanceTarget =
+  '.exercise .primary,.listening-gate .primary,.listening-gate .sound,.results .primary'
+function KeyHints({ undo }: { undo: boolean }) {
+  const voice = useVoice()
+  const [text, set] = useState('')
+  useEffect(() => {
+    const main = document.querySelector('main.study-page')
+    if (!main) return
+    // The writer and audio gate also change available controls asynchronously.
+    const sync = () => {
+      const actions: string[] = []
+      const action = main.querySelector<HTMLButtonElement>(advanceTarget)
+      if (action && !action.disabled)
+        actions.push('Space to ' + (action.textContent?.trim().toLowerCase() || 'play'))
+      const keys = Array.from(main.querySelectorAll<HTMLButtonElement>(numberTargets)).flatMap((b, i) =>
+        !b.disabled && i < 9 ? [i + 1] : [],
+      )
+      if (keys.length)
+        actions.push(
+          (keys.length > 1 && keys.at(-1) === keys.length ? '1–' + keys.length : keys.join(', ')) +
+            ' to choose',
+        )
+      if (voice && main.querySelector('.sound:enabled')) actions.push('P to play')
+      if (undo) actions.push('U to undo')
+      set(actions.join(' · '))
+    }
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(main, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['disabled'],
+    })
+    return () => observer.disconnect()
+  }, [voice, undo])
+  return text ? <small className="key-hints">{text}</small> : null
+}
 function shortcuts(e: KeyboardEvent) {
   if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || document.querySelector('dialog[open]')) return
   const el = e.target as HTMLElement
@@ -300,16 +344,12 @@ function shortcuts(e: KeyboardEvent) {
   const main = document.querySelector('main.study-page')
   if (!main) return
   let button: HTMLButtonElement | undefined | null
-  if (/^[1-9]$/.test(e.key))
-    button = main.querySelectorAll<HTMLButtonElement>(
-      '.ratings button,.options button,.exercise-order .chips button',
-    )[+e.key - 1]
+  if (/^[1-9]$/.test(e.key)) button = main.querySelectorAll<HTMLButtonElement>(numberTargets)[+e.key - 1]
   else if (e.key === ' ' || e.key === 'Enter') {
     if (el.closest('button,summary,a')) return
-    button = main.querySelector<HTMLButtonElement>(
-      '.exercise .primary,.listening-gate .primary,.listening-gate .sound,.results .primary',
-    )
-  } else if (e.key.toLowerCase() === 'p') button = main.querySelector<HTMLButtonElement>('.sound')
+    button = main.querySelector<HTMLButtonElement>(advanceTarget)
+  } else if (e.key.toLowerCase() === 'p' && voiceAvailable())
+    button = main.querySelector<HTMLButtonElement>('.sound')
   else if (e.key.toLowerCase() === 'u') button = main.querySelector<HTMLButtonElement>('.undo')
   if (button && !button.disabled) {
     e.preventDefault()
@@ -318,6 +358,8 @@ function shortcuts(e: KeyboardEvent) {
 }
 function Exercise({
   switchMode,
+  retryAudio,
+  played,
   t,
   advance,
   timed,
@@ -325,13 +367,17 @@ function Exercise({
 }: {
   t: Task
   switchMode: () => void
+  retryAudio?: () => void
+  played: boolean
   advance: (g: Grade, heard?: boolean) => void
   timed: boolean
   placement: boolean
 }) {
   const s = useProfile(),
     l = lessonPrompt(t)
-  const w = t.n !== undefined && t.kind !== 'read' ? l : wordFor(s, t.z)
+  const prompt = t.prompt && recallPrompts[t.prompt]
+  const w: Word = prompt ?? (t.n !== undefined && t.kind !== 'read' ? l : wordFor(s, t.z, t.story))
+  const example = w.example ?? examples[w.z]
   const [set] = useState(() => choices(t, w)),
     [input, edit] = useState(''),
     [selected, select] = useState<number[]>([])
@@ -344,7 +390,7 @@ function Exercise({
     [answer, choose] = useState(''),
     [show, reveal] = useState(false)
   const [seconds, tick] = useState(12),
-    [heard, listen] = useState(false),
+    [heard, listen] = useState(played),
     voice = useVoice()
   const { kind } = t,
     flash = kind === 'flash',
@@ -358,13 +404,17 @@ function Exercise({
     grammar = ordering || kind === 'blank' || kind === 'correct'
   const reverse = t.reverse || kind === 'translate'
   const title = {
-    flash: 'Recall the Chinese',
+    flash: show
+      ? 'How well did you remember?'
+      : reverse
+        ? 'How do you say this in Mandarin?'
+        : 'What does this mean?',
     meaning: 'Choose the meaning',
     listen: 'What did you hear?',
     translate: 'Choose the Chinese',
     tones: audio ? 'Which tones did you hear?' : 'Choose the tones',
     dictate: 'Type what you hear',
-    speak: audio ? 'Listen and repeat' : 'Read aloud',
+    speak: prompt ? 'Speak or type from memory' : audio ? 'Listen and repeat' : 'Read aloud',
     order: 'Build the sentence',
     blank: 'Fill in the blank',
     correct: 'Choose the correct sentence',
@@ -390,7 +440,7 @@ function Exercise({
     action?.scrollIntoView({ block: 'nearest' })
   }, [result])
   useEffect(() => {
-    if (show && flash) {
+    if (show && (flash || prompt)) {
       wrap.current?.focus({ preventScroll: true })
       wrap.current?.querySelector('.ratings')?.scrollIntoView({ block: 'nearest' })
     }
@@ -404,15 +454,29 @@ function Exercise({
     const id = setTimeout(() => tick(seconds - 1), 1000)
     return () => clearTimeout(id)
   }, [timed, seconds, result, heard, aural])
-  const test = (ok: boolean) => mark(ok ? 3 : 1)
+  const test = (ok: boolean) => {
+    if (t.reading) stopSpeech()
+    mark(ok ? 3 : 1)
+  }
   if (aural && !heard) return <ListeningGate z={w.z} heard={() => listen(true)} read={switchMode} />
   return (
-    <div className={'exercise stack exercise-' + kind} ref={wrap} tabIndex={-1} aria-label={title}>
-      {!writing && !reading && (!flash || (reverse && !show)) && (
-        <div className="eyebrow justify-center">
-          {title}
-          {timed && ' · ' + seconds + 's'}
-        </div>
+    <div
+      className={'exercise stack exercise-' + kind}
+      ref={wrap}
+      tabIndex={-1}
+      role="group"
+      aria-label={title}
+    >
+      {t.reading ? (
+        <p className="reading-cue">Choose the meaning. This answer counts towards reading.</p>
+      ) : (
+        !writing &&
+        !reading && (
+          <h2 className={flash ? 'card-prompt' : 'eyebrow justify-center'}>
+            {title}
+            {timed && ' · ' + seconds + 's'}
+          </h2>
+        )
       )}
       {writing ? (
         <>
@@ -433,6 +497,26 @@ function Exercise({
           <Annotated line={stories[t.n!]} />
           <h2>{stories[t.n!].q}</h2>
         </>
+      ) : prompt ? (
+        <div className="free-recall stack">
+          <h2>{prompt.cue}</h2>
+          <input
+            aria-label="Your introduction or question"
+            placeholder="Type here, or say it aloud"
+            autoComplete="off"
+            value={input}
+            readOnly={show}
+            onChange={(e) => edit(e.target.value)}
+          />
+          <Recorder />
+          {show && (
+            <div role="status" className="panel stack">
+              <Phrase w={prompt} audio={voice} />
+              <p>{prompt.tip}</p>
+              <small>Self-assessment · Check the sentence pattern.</small>
+            </div>
+          )}
+        </div>
       ) : speaking ? (
         <>
           <Phrase w={w} show={s.pinyin} />
@@ -450,11 +534,11 @@ function Exercise({
       ) : aural && !result ? (
         <div className="listen">
           <AudioButton z={w.z} label="Play again" />
-          <AudioButton z={w.z} label="Play slowly" />
+          <AudioButton z={w.z} label="Play slowly" slow />
         </div>
-      ) : flash && t.format === 'sentence' && !show && examples[w.z] ? (
+      ) : flash && t.format === 'sentence' && !show && example ? (
         <div className="sentence" lang="zh-CN">
-          {examples[w.z].z}
+          {example.z}
         </div>
       ) : reverse && !show && !result ? (
         <h2 className="my-5">{w.en}</h2>
@@ -462,6 +546,7 @@ function Exercise({
         <>
           <Phrase
             w={w}
+            audio={!t.reading}
             show={
               !!(
                 show ||
@@ -478,14 +563,14 @@ function Exercise({
           />
         </>
       )}
-      {flash && show && examples[w.z] && (
+      {flash && show && example && (
         <div className="panel text-left">
           <div className="between">
-            <strong lang="zh-CN">{examples[w.z].z}</strong>
-            <AudioButton z={examples[w.z].z} label={'Play example sentence for ' + w.z} />
+            <strong lang="zh-CN">{example.z}</strong>
+            <AudioButton z={example.z} label={'Play example sentence for ' + w.z} />
           </div>
-          {s.pinyin && <Py p={examples[w.z].p} />}
-          <p>{examples[w.z].en}</p>
+          {s.pinyin && <Py p={example.p} />}
+          <p>{example.en}</p>
         </div>
       )}
       {flash ? (
@@ -496,6 +581,10 @@ function Exercise({
             Show answer
           </button>
         )
+      ) : prompt && !show ? (
+        <button className="primary" onClick={() => reveal(true)}>
+          Show model answer
+        </button>
       ) : speaking ? (
         <div className="flex justify-center gap-2">
           <button className="secondary" onClick={() => advance(1)}>
@@ -540,7 +629,7 @@ function Exercise({
             <button
               className="primary"
               disabled={selected.length !== chunks.length}
-              onClick={() => test(selected.map((i) => chunks[i]).join('') === l.parts.join(''))}
+              onClick={() => test(validOrder(t, selected.map((i) => chunks[i]).join('')))}
             >
               Check answer
             </button>
@@ -591,6 +680,11 @@ function Exercise({
           ))}
         </div>
       )}
+      {retryAudio && !result && (
+        <button className="link self-center" onClick={retryAudio}>
+          Try audio again
+        </button>
+      )}
       {result ? (
         <>
           <div role="status" className={'feedback ' + (result === 1 ? 'no' : 'yes')}>
@@ -607,6 +701,11 @@ function Exercise({
             )}
             {grammar && (
               <>
+                {ordering &&
+                  result !== 1 &&
+                  selected.map((i) => chunks[i]).join('') !== l.parts.join('') && (
+                    <p>Your word order also works. Another way to say it is</p>
+                  )}
                 <h3 lang="zh-CN">{l.z}</h3>
                 <Py p={l.p} />
                 <p>{l.en}</p>
@@ -623,7 +722,7 @@ function Exercise({
       ) : (
         !flash &&
         !speaking && (
-          <button className="link self-center" onClick={() => (writing ? advance(1) : mark(1))}>
+          <button className="link self-center" onClick={() => (writing ? advance(1) : test(false))}>
             {writing ? 'Skip for now' : 'I’m not sure'}
           </button>
         )
@@ -639,19 +738,17 @@ function Results({ r, suggested, pick }: { r: Run; suggested: number; pick: (n: 
   const lesson = r.sourceLesson ?? r.lesson
   const rated = r.ratings ?? { total: 0, right: 0 }
   const previous = r.previousAnswers ?? { total: 0, right: 0 }
-  const graded = {
-    total: r.tasks.length - rated.total - previous.total,
-    right: r.right - rated.right - previous.right,
-  }
+  const graded = gradedScore(r)
   const missed = r.missed ?? []
   const next = lesson === undefined ? undefined : lesson + 1
-  const savedWords = [
-    ...new Set(
-      r.tasks
-        .filter((t) => t.kind === 'read')
-        .flatMap((t) => stories[t.n!].tokens.filter((z) => s.saved.includes(z))),
-    ),
-  ]
+  const fromReading = new Map<string, Task>()
+  for (const t of r.tasks) {
+    if (t.kind !== 'read') continue
+    for (const z of stories[t.n!].tokens) {
+      if (s.saved.includes(z)) fromReading.set(z, { kind: 'flash', z, story: t.n })
+    }
+  }
+  const savedWords = [...fromReading.values()]
   useEffect(() => {
     window.scrollTo(0, 0)
     heading.current?.focus({ preventScroll: true })
@@ -687,12 +784,17 @@ function Results({ r, suggested, pick }: { r: Run; suggested: number; pick: (n: 
         )}
         {previous.total > 0 && (
           <small>
-            Before the update · {previous.right} / {previous.total} passed, including self-ratings
+            Earlier mixed result · {previous.right} / {previous.total}, including self-ratings
           </small>
         )}
-        {r.original && (
+        {!!r.original?.total && (
           <small>
-            Original result · {r.original.right} / {r.original.total} passed
+            Original result · {r.original.right} / {r.original.total} correct
+          </small>
+        )}
+        {!!r.originalRatings?.total && (
+          <small>
+            Original self-rating · {r.originalRatings.right} / {r.originalRatings.total} confident
           </small>
         )}
       </div>
@@ -704,9 +806,11 @@ function Results({ r, suggested, pick }: { r: Run; suggested: number; pick: (n: 
               const w =
                 t.kind === 'read'
                   ? { z: stories[t.n!].title, en: stories[t.n!].q }
-                  : grammar
-                    ? lessonPrompt(t)
-                    : wordFor(s, t.z)
+                  : t.prompt
+                    ? recallPrompts[t.prompt]
+                    : grammar
+                      ? lessonPrompt(t)
+                      : wordFor(s, t.z, t.story)
               return (
                 <div key={i}>
                   <strong lang={t.kind === 'read' ? 'en' : 'zh-CN'}>{w.z}</strong>
@@ -717,9 +821,7 @@ function Results({ r, suggested, pick }: { r: Run; suggested: number; pick: (n: 
           </div>
           {!r.placement && (
             <Start onClick={() => open({ type: 'session', run: missedRun(r) })}>
-              {missed.length === 1
-                ? 'Retry missed question'
-                : 'Retry ' + missed.length + ' missed questions'}
+              Retry {quantity(missed.length, 'missed question')}
             </Start>
           )}
         </>
@@ -748,9 +850,7 @@ function Results({ r, suggested, pick }: { r: Run; suggested: number; pick: (n: 
           {lesson !== undefined && (
             <>
               {!missed.length && lesson === 0 && (
-                <Start onClick={() => open({ type: 'dialogue', n: 0 })}>
-                  Introduce yourself · Dialogue
-                </Start>
+                <Start onClick={() => open({ type: 'dialogue', n: 0 })}>Try the dialogue</Start>
               )}
               {!missed.length && lesson !== 0 && next !== undefined && lessons[next] && (
                 <Start onClick={() => open({ type: 'lesson', n: next })}>
@@ -768,10 +868,7 @@ function Results({ r, suggested, pick }: { r: Run; suggested: number; pick: (n: 
               onClick={() =>
                 open({
                   type: 'session',
-                  run: run(
-                    'Saved from reading',
-                    savedWords.map((z) => ({ kind: 'flash', z })),
-                  ),
+                  run: run('Saved from reading', savedWords),
                 })
               }
             >
@@ -804,11 +901,16 @@ export function Session({ initial }: { initial: Run }) {
   )
   const [suggested, pick] = useState(() => placementLevel(r.right))
   const [undo, remember] = useState<Undo>()
+  const [playedIndex, played] = useState<number>()
   const submitting = useRef(false)
   const mounted = useRef(true)
   const source = r.tasks[r.index]
   const fallback = !!(source && isAudio(source) && r.readingMode)
   const t = fallback ? asReading(source) : source
+  const title = t?.reading ? 'Reading practice' : r.title
+  useEffect(() => {
+    document.title = title + ' · Ming'
+  }, [title])
   useEffect(() => {
     document.addEventListener('keydown', shortcuts)
     return () => {
@@ -816,7 +918,8 @@ export function Session({ initial }: { initial: Run }) {
       document.removeEventListener('keydown', shortcuts)
     }
   }, [])
-  function switchMode() {
+  async function switchMode() {
+    if (submitting.current) return
     stopSpeech()
     const next: Run = isAudio(source)
       ? { ...r, readingMode: !r.readingMode }
@@ -826,9 +929,22 @@ export function Session({ initial }: { initial: Run }) {
             i === r.index ? { ...item, kind: item.kind === 'write' ? 'strokes' : 'write' } : item,
           ),
         }
-    if (r.daily) save({ daily: next })
+    if (r.daily) {
+      submitting.current = true
+      await save({ daily: next })
+      submitting.current = false
+      if (!mounted.current) return
+    }
     checkpoint(next)
     set(next)
+  }
+  function retryAudio() {
+    // Reading stays active until this exact prompt has finished playing.
+    say(source.z, false, undefined, undefined, () => {
+      if (!mounted.current || submitting.current) return
+      played(r.index)
+      switchMode()
+    })
   }
   async function advance(g: Grade, heard = false) {
     if (submitting.current || !t || (isAudio(t) && !heard)) return
@@ -838,11 +954,13 @@ export function Session({ initial }: { initial: Run }) {
     const next: Run = { ...r, index: r.index + 1, right: r.right + Number(g > 1) }
     if (g === 1) next.missed = [...(r.missed ?? []), t]
     if (isRating(t)) next.ratings = count(r.ratings, g > 1)
-    const s = score(before, t, g, r.placement, now, heard)
+    const s = score(before, t, g, r.placement, now, heard, !!r.original || !!t.retry)
     if (r.daily) s.daily = next
     if (next.index === r.tasks.length) {
       s.days[today(now)].sessions++
       if (r.lesson !== undefined) s.completed = add(s.completed, r.lesson)
+      if ((r.lesson === 0 || r.sourceLesson === 0) && !s.introduction)
+        s.introduction = scheduleIntroduction(s)
       pick(placementLevel(next.right))
     }
     const card = t.kind === 'flash' && scheduledCard(before, t, g, now)
@@ -852,6 +970,7 @@ export function Session({ initial }: { initial: Run }) {
     await saved
     submitting.current = false
     if (!mounted.current) return
+    played(undefined)
     remember(
       t.kind === 'flash'
         ? {
@@ -877,6 +996,7 @@ export function Session({ initial }: { initial: Run }) {
       cards: before.cards,
       skills: before.skills,
       mistakes: before.mistakes,
+      introduction: before.introduction,
       completed: before.completed,
       ...(previous.daily ? { daily: previous } : {}),
     })
@@ -887,7 +1007,7 @@ export function Session({ initial }: { initial: Run }) {
     set(previous)
   }
   return (
-    <Sheet title={r.title} wide>
+    <Sheet title={title} wide>
       {t && (
         <div className="between session-position">
           <progress aria-label="Session position" value={r.index + 1} max={r.tasks.length} />
@@ -904,17 +1024,11 @@ export function Session({ initial }: { initial: Run }) {
           </button>
         </div>
       )}
-      {fallback && (
-        <div className="reading-mode between">
-          <small>Reading mode · {t.kind === 'meaning' ? 'Recognition' : 'Pinyin'}</small>
-          <button className="link" onClick={switchMode}>
-            Use audio
-          </button>
-        </div>
-      )}
       {t ? (
         <Exercise
-          key={r.index + t.kind}
+          key={r.index + t.kind + (t.reading ? '-reading' : '')}
+          played={playedIndex === r.index}
+          retryAudio={fallback ? retryAudio : undefined}
           t={t}
           advance={advance}
           switchMode={switchMode}
@@ -924,11 +1038,7 @@ export function Session({ initial }: { initial: Run }) {
       ) : (
         <Results r={r} suggested={suggested} pick={pick} />
       )}
-      {t && (
-        <small className="key-hints">
-          Space to advance · 1–4 to choose · P to play{undo ? ' · U to undo' : ''}
-        </small>
-      )}
+      {t && <KeyHints undo={!!undo} />}
     </Sheet>
   )
 }

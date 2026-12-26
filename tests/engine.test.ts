@@ -3,6 +3,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   asReading,
+  groupings,
+  lessonExposure,
+  quantity,
+  recallTask,
+  spokenTime,
+  today,
+  validOrder,
+  gradedScore,
   grammarRun,
   lessonPrompt,
   missedRun,
@@ -127,8 +135,9 @@ test('silent questions are never graded, and reading and confidence stay separat
   }
   assert.equal(s.assessed?.Listening, undefined)
   assert.equal(s.assessed?.Tones, undefined)
-  assert.equal(s.assessed?.Recognition.total, 2)
-  assert.equal(s.assessed?.Pinyin.total, 1)
+  assert.equal(s.assessed?.Reading.total, 3)
+  assert.equal(s.assessed?.Recognition, undefined)
+  assert.equal(s.assessed?.Pinyin, undefined)
   s = score(s, { kind: 'listen', z: '你好' }, 1, false, new Date(), true)
   s = score(s, { kind: 'flash', z: '你好' }, 3)
   s = score(s, { kind: 'speak', z: '你好' }, 3)
@@ -186,4 +195,91 @@ test('older backups replace optional fields and preserve a local recovery copy',
   ]) {
     assert.throws(() => restore(JSON.stringify({ ...original, ...invalid })))
   }
+})
+
+test('new rounds, failed and successful retries keep earlier unsplit history intact', () => {
+  const task = grammarRun(0).tasks[0]
+  const old = { ...fresh(), assessed: { Grammar: { right: 5, total: 7 } } }
+  let s = restore(JSON.stringify(old))
+  for (const grade of [1, 3, 3] as const) s = score(s, task, grade)
+  const initial = { right: 2, total: 3 }
+  assert.deepEqual(s.attempts?.Grammar.first, initial)
+  assert.equal(s.attempts?.Grammar.retries.total, 0)
+  s = score(s, { ...task, retry: true }, 1)
+  assert.deepEqual(s.attempts?.Grammar.retries, { right: 0, total: 1 })
+  s = score(s, { ...task, retry: true }, 3)
+  assert.deepEqual(s.attempts?.Grammar, { first: initial, retries: { right: 1, total: 2 } })
+  assert.deepEqual(s.assessed?.Grammar, { right: 8, total: 12 })
+  assert.deepEqual(s.mistakes, {})
+  assert.deepEqual(restore(JSON.stringify(s)), s)
+  assert.throws(() =>
+    restore(
+      JSON.stringify({
+        ...s,
+        attempts: { Grammar: { first: { right: 8, total: 11 }, retries: { right: 1, total: 2 } } },
+      }),
+    ),
+  )
+  const mixed = { ...grammarRun(0), ratings: { right: 1, total: 1 }, right: 2 }
+  assert.deepEqual(gradedScore(mixed), { right: 1, total: 2 })
+  assert.deepEqual(missedRun(missedRun(mixed)).original, gradedScore(mixed))
+})
+test('question, card, word, mistake and time labels handle zero, one and two', () => {
+  for (const name of ['card', 'word', 'minute', 'mistake', 'question', 'review', 'exercise']) {
+    assert.equal(quantity(0, name), '0 ' + name + 's')
+    assert.equal(quantity(1, name), '1 ' + name)
+    assert.equal(quantity(2, name), '2 ' + name + 's')
+  }
+  assert.deepEqual([0, 5, 59, 60, 120].map(spokenTime), [
+    '0 minutes',
+    'Less than a minute',
+    'Less than a minute',
+    '1 minute',
+    '2 minutes',
+  ])
+  let s = { ...fresh(), completed: [0] }
+  assert.equal(lessonExposure(s, 0), '0 of 17 words seen')
+  s = score(s, { kind: 'flash', z: '你' }, 3)
+  s = score(s, { kind: 'flash', z: '你', reverse: true }, 3)
+  assert.equal(lessonExposure(s, 0), '1 of 17 words seen')
+})
+test('recall dates are local, self-assessed and independent of grading and reviews', () => {
+  const now = new Date(2026, 11, 31, 23, 59)
+  let s = score(fresh(), recallTask('introduce'), 3, false, now)
+  assert.deepEqual(s.introduction, { next: 'classmate', date: '2027-01-01' })
+  s = score(s, recallTask('classmate'), 1, false, new Date(2027, 0, 1))
+  assert.deepEqual(s.introduction, { next: 'classmate', date: '2027-01-02' })
+  s = score(s, recallTask('classmate'), 3, false, new Date(2027, 0, 2))
+  assert.deepEqual(s.introduction, { next: 'third', date: '2027-01-05' })
+  s = score(s, recallTask('third'), 3, false, new Date(2027, 0, 5))
+  assert.equal(s.introduction?.next, 'done')
+  assert.equal(s.assessed, undefined)
+  assert.equal(s.attempts, undefined)
+  assert.equal(s.days[today(now)].assessed, undefined)
+  assert.deepEqual(s.confidence?.['Free recall'], { right: 3, total: 4 })
+  assert.deepEqual(s.cards, {})
+  assert.deepEqual(s.mistakes, {})
+  assert.deepEqual(restore(JSON.stringify(s)), s)
+})
+test('word grouping, pronunciation and plausible alternative orders survive generation', () => {
+  const s = fresh()
+  assert.equal(wordFor(s, '只', 2).p, 'zhī')
+  assert.equal(wordFor(s, '只').p, 'zhǐ')
+  assert.equal(wordFor(s, '小桥', 17).en, 'small bridge')
+  assert.equal(wordFor(s, '还是', 18).example?.z, '我还是去了广场。')
+  assert.equal(lessons[0].p, 'Nǐ jiào shénme míngzi?')
+  assert.equal(lessons[0].alternate.p, 'Wǒ jiào Xiǎolín.')
+  assert.equal(lessons[26].alternate.p, 'Tā shuō de hěn kuài.')
+  for (const [n, l] of lessons.entries()) {
+    for (const variation of [false, true]) {
+      const task = { kind: 'order', n, variation, z: l.z } as const
+      const x = lessonPrompt(task)
+      assert.equal(groupings[x.p].replaceAll('-', ''), x.p)
+      assert(validOrder(task, x.parts.join('')))
+      for (const order of x.accepted) assert(validOrder(task, order))
+      assert(!validOrder(task, l.wrong.slice(0, -1)))
+    }
+  }
+  assert(validOrder({ kind: 'order', z: lessons[4].z, n: 4 }, '明天我去学校'))
+  assert(!validOrder({ kind: 'order', z: lessons[4].z, n: 4 }, '我去明天学校'))
 })

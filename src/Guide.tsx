@@ -1,26 +1,29 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   activeDaily,
   chosenTime,
   dailyPlan,
   goals,
+  isAudio,
   lessons,
   nextLesson,
+  quantity,
   run,
   today,
   type Profile,
   type Run,
+  type Mode,
 } from './model'
 import { save, useProfile } from './store'
-import { AudioButton, Row, Sheet, Start, useNav, useVoice } from './ui'
+import { AudioButton, playbackFailed, Row, Sheet, Start, useNav, useVoice } from './ui'
 
 export function planSummary(r: Run) {
-  if (r.index > 0 || !r.plan) return r.tasks.length - r.index + ' questions left'
+  if (r.index > 0 || !r.plan) return quantity(r.tasks.length - r.index, 'question') + ' left'
   const { reviews, newWords, exercises } = r.plan
   return [
-    reviews && reviews + ' review' + (reviews === 1 ? '' : 's'),
-    newWords && newWords + ' new word' + (newWords === 1 ? '' : 's'),
-    exercises + ' exercises',
+    reviews && quantity(reviews, 'review'),
+    newWords && quantity(newWords, 'new word'),
+    quantity(exercises, 'exercise'),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -44,28 +47,37 @@ export function FocusChoice({
     </label>
   )
 }
+const activities: Record<Mode, string> = {
+  flash: 'Flashcards',
+  write: 'Handwriting',
+  strokes: 'Stroke count',
+  read: 'Story reading',
+  listen: 'Listening',
+  speak: 'Speaking',
+  translate: 'Recall',
+  meaning: 'Recognition',
+  order: 'Sentence building',
+  blank: 'Fill the blank',
+  correct: 'Error correction',
+  pinyin: 'Pinyin typing',
+  tones: 'Tone pairs',
+  dictate: 'Dictation',
+}
 export function Plan() {
   const s = useProfile(),
     { open } = useNav()
   const resume = activeDaily(s)
+  const starting = useRef(false)
+  const voice = useVoice()
+  const [reading, switchToReading] = useState(!!resume?.readingMode)
   const [minutes, set] = useState(chosenTime(s))
   const [focus, choose] = useState(s.focus)
   const r = useMemo(() => dailyPlan({ ...s, focus }, minutes), [s, focus, minutes])
   const counts = new Map<string, number>()
-  for (const t of r.tasks.slice(r.index)) {
-    const label =
-      (
-        {
-          flash: 'Flashcards',
-          write: 'Handwriting',
-          strokes: 'Stroke count',
-          read: 'Reading',
-          listen: 'Listening',
-          speak: 'Speaking',
-          translate: 'Recall',
-          meaning: 'Recognition',
-        } as Record<string, string>
-      )[t.kind] ?? 'Other exercises'
+  const remaining = r.tasks.slice(r.index)
+  const audioCount = remaining.filter(isAudio).length
+  for (const t of remaining) {
+    const label = t.reading || (reading && isAudio(t)) ? 'Reading practice' : activities[t.kind]
     counts.set(label, (counts.get(label) ?? 0) + 1)
   }
   return (
@@ -87,7 +99,7 @@ export function Plan() {
           </>
         )}
         <div className="panel plan-summary">
-          <h3>{planSummary(r)}</h3>
+          <h3>{resume ? quantity(remaining.length, 'question') + ' left' : planSummary(r)}</h3>
           {[...counts].map(([label, n]) => (
             <div key={label} className="between">
               <span>{label}</span>
@@ -95,16 +107,53 @@ export function Plan() {
             </div>
           ))}
         </div>
-        {!resume && (
+        {audioCount > 0 && (
+          <div className="plan-audio">
+            <label className="between">
+              <span>Use reading for {quantity(audioCount, 'audio question')}</span>
+              <input
+                type="checkbox"
+                checked={reading}
+                onChange={(e) => switchToReading(e.target.checked)}
+              />
+            </label>
+            <small role="status">
+              {reading
+                ? 'These answers count towards reading. You can try audio again during practice.'
+                : !voice
+                  ? 'No local Mandarin voice detected. Audio questions will pause until you can play them or switch to reading.'
+                  : playbackFailed()
+                    ? 'Playback failed earlier. You can try again at each audio question or switch to reading now.'
+                    : 'Audio questions require playback.'}
+            </small>
+          </div>
+        )}
+        {resume ? (
+          <small>
+            Duration and focus changes apply to your next session. This plan keeps your place.
+          </small>
+        ) : (
           <small>
             Estimated time. Your daily goal stays at {s.goal} minutes. Practice focus applies to future
             plans.
           </small>
         )}
         <Start
-          onClick={() => {
-            save({ plan: { date: today(), minutes }, focus })
-            open({ type: 'session', run: r })
+          onClick={async () => {
+            if (starting.current) return
+            starting.current = true
+            const dialog = document.querySelector('dialog[open]')
+            const next = { ...r, readingMode: reading }
+            // A reload will prefer IndexedDB over the browser history entry.
+            // Commit the audio choice before showing the resumed question.
+            if (resume) await save({ daily: next })
+            else
+              await save({
+                plan: { date: today(), minutes },
+                focus,
+                ...(reading ? { daily: next } : {}),
+              })
+            if (dialog?.isConnected) open({ type: 'session', run: next })
           }}
         >
           {resume ? 'Resume session' : 'Start session'}

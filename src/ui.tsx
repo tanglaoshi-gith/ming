@@ -7,8 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { ChevronRight, Mic, Square, Volume2, X } from 'lucide-react'
-import { tone, type Run, type Word } from './model'
+import { ArrowLeft, ChevronRight, Mic, Square, Volume2, X } from 'lucide-react'
+import { groupings, tone, type Run, type Word } from './model'
 import { getState, notify, useProfile } from './store'
 
 export type Page =
@@ -33,6 +33,7 @@ export const Navigation = createContext({
   open: (_p: Page) => {},
   back: () => {},
   go: (_t: Tab) => {},
+  lessonExit: '',
   offline: '',
 })
 export const StudyPage = createContext(false)
@@ -91,10 +92,12 @@ export function Sheet({
   title,
   children,
   wide = false,
+  exit,
 }: {
   title: string
   children: ReactNode
   wide?: boolean
+  exit?: string
 }) {
   const page = useContext(StudyPage)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -116,9 +119,16 @@ export function Sheet({
         <Title tabIndex={-1} ref={heading}>
           {title}
         </Title>
-        <button className="round" aria-label="Close" onClick={back}>
-          <X size={21} />
-        </button>
+        {exit ? (
+          <button className="lesson-exit" aria-label={exit} onClick={back}>
+            <ArrowLeft size={19} aria-hidden="true" />
+            <span>{exit}</span>
+          </button>
+        ) : (
+          <button className="round" aria-label="Close" onClick={back}>
+            <X size={21} />
+          </button>
+        )}
       </div>
       {children}
     </div>
@@ -155,14 +165,60 @@ export function Sheet({
 export function Py({ p }: { p: string }) {
   const { tones } = useProfile()
   return (
-    <span className="py">
-      {p.split(' ').map((x, i) => (
-        <span key={i} className={tones ? 'tone' + tone(x) : ''}>
-          {i ? ' ' : ''}
-          {x}
-        </span>
-      ))}
+    <span className="py" lang="zh-Latn">
+      {tones
+        ? (groupings[p] ?? p).split(' ').map((word, i) => (
+            <span key={i}>
+              {i ? ' ' : ''}
+              {(groupings[p] ? word.split('-') : [word]).map((x, j) => (
+                <span key={j} className={'tone' + tone(x)}>
+                  {x}
+                </span>
+              ))}
+            </span>
+          ))
+        : p}
     </span>
+  )
+}
+export function StudyLine({ w, show, compact = false }: { w: Word; show: boolean; compact?: boolean }) {
+  const { alignPinyin } = useProfile()
+  const grouped = alignPinyin && show ? groupings[w.p] : undefined
+  const chunks = w.z.match(/\p{Script=Han}儿?[，。？！]?/gu)
+  let part = 0
+  const aligned =
+    grouped &&
+    chunks &&
+    chunks.length === grouped.split(/[ -]/).length &&
+    grouped
+      .replace(/[.,?!]/g, '')
+      .split(' ')
+      .map((word, i) => (
+        <span className="aligned-word" key={i}>
+          {word.split('-').map((syllable, j) => {
+            const c = chunks[part++]
+            return (
+              <span key={j}>
+                <ruby>
+                  {c.replace(/[，。？！]/g, '')}
+                  <rt>
+                    <Py p={syllable} />
+                  </rt>
+                </ruby>
+                {c.match(/[，。？！]/)?.[0]}
+              </span>
+            )
+          })}
+        </span>
+      ))
+  const Line = compact ? 'strong' : 'div'
+  return (
+    <>
+      <Line className={compact ? '' : 'han ' + (w.z.length > 5 ? 'sentence' : '')} lang="zh-CN">
+        {aligned || w.z}
+      </Line>
+      {show && !aligned && <Py p={w.p} />}
+    </>
   )
 }
 const findVoice = () =>
@@ -171,6 +227,9 @@ const findVoice = () =>
     : window.speechSynthesis
         ?.getVoices()
         .find((v) => v.localService && /^(zh[-_]CN|zh[-_]Hans|cmn[-_]CN)/i.test(v.lang))
+export const voiceAvailable = () => !!findVoice()
+let failedVoice = false
+export const playbackFailed = () => failedVoice
 export function useVoice() {
   const [available, set] = useState(!!findVoice())
   useEffect(() => {
@@ -223,6 +282,7 @@ export function say(
   u.onend = () => {
     if (speaking !== u) return
     finishSpeech()
+    failedVoice = !started
     if (started) onHeard?.()
     else onFail?.()
   }
@@ -230,6 +290,7 @@ export function say(
     if (speaking !== u) return
     finishSpeech()
     if (!['interrupted', 'canceled'].includes(e.error)) {
+      failedVoice = true
       onFail?.()
       notify('Audio unavailable. Check your Mandarin voice in Settings.')
     }
@@ -238,6 +299,7 @@ export function say(
     () => {
       if (speaking !== u) return
       stopSpeech()
+      failedVoice = true
       onFail?.()
       notify('Playback timed out. Check your Mandarin voice in Settings.')
     },
@@ -247,6 +309,7 @@ export function say(
     window.speechSynthesis.speak(u)
   } catch {
     finishSpeech()
+    failedVoice = true
     onFail?.()
     notify('Audio unavailable. Check your Mandarin voice in Settings.')
   }
@@ -280,21 +343,22 @@ export function Phrase({
   w,
   translation = true,
   show = true,
+  audio = true,
 }: {
   w: Word
   translation?: boolean
   show?: boolean
+  audio?: boolean
 }) {
   return (
     <div className="phrase">
-      <div className="flex items-center justify-center gap-2">
-        <AudioButton z={w.z} />
-        <AudioButton z={w.z} slow />
-      </div>
-      <div className={'han ' + (w.z.length > 5 ? 'sentence' : '')} lang="zh-CN">
-        {w.z}
-      </div>
-      {show && <Py p={w.p} />}
+      {audio && (
+        <div className="pronunciation flex items-center justify-center gap-2">
+          <AudioButton z={w.z} />
+          <AudioButton z={w.z} slow />
+        </div>
+      )}
+      <StudyLine w={w} show={show} />
       {translation && <p>{w.en}</p>}
     </div>
   )

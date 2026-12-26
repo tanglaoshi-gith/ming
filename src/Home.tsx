@@ -21,7 +21,10 @@ import {
   isNew,
   sum,
   minutesLabel,
-  lessonProgress,
+  lessonExposure,
+  quantity,
+  spokenTime,
+  recallTask,
   run,
   streak,
   stories,
@@ -29,6 +32,7 @@ import {
   toggle,
   words,
   type Mode,
+  type Count,
   type Profile,
 } from './model'
 import { save, useProfile } from './store'
@@ -132,11 +136,11 @@ export function DailyMeter() {
       className="daily-meter"
       onClick={() => go('Progress')}
       aria-label={
-        'View progress, ' +
-        (seconds > 0 && !minutes ? 'under one' : minutes) +
-        ' of ' +
-        s.goal +
-        ' minutes today'
+        'View progress. ' +
+        spokenTime(seconds) +
+        ' studied today. Goal ' +
+        quantity(s.goal, 'minute') +
+        '.'
       }
     >
       <svg viewBox="0 0 32 32" width={26} height={26} aria-hidden="true" fill="none">
@@ -247,6 +251,7 @@ export function Home() {
     n = nextLesson(s),
     lesson = lessons[n],
     reviews = due(s)
+  const prompt = s.introduction && s.introduction.date <= today() ? s.introduction.next : undefined
   const start = (kind: Mode, title: string) =>
     open({
       type: 'session',
@@ -258,6 +263,18 @@ export function Home() {
       <Shortcuts
         start={(mode, name) => (mode === 'write' ? open({ type: 'writing' }) : start(mode, name))}
       />
+      {prompt && prompt !== 'done' && (
+        <Row
+          title="Recall · Introductions"
+          sub="Speak or type from memory"
+          onClick={() =>
+            open({
+              type: 'session',
+              run: run('Introductions', [recallTask(prompt)], { sourceLesson: 0 }),
+            })
+          }
+        />
+      )}
       <div className="homegrid">
         <section className="learncard">
           <div className="between">
@@ -278,7 +295,7 @@ export function Home() {
             </span>
             <span className="preview-text">
               <span className="kicker">
-                Lesson {String(n + 1).padStart(2, '0')} · {lessonProgress(s, n)}% seen
+                Lesson {String(n + 1).padStart(2, '0')} · {lessonExposure(s, n)}
               </span>
               <strong>{lesson.title}</strong>
               <small>{lesson.objective}</small>
@@ -304,7 +321,7 @@ export function Home() {
           )}
           {reviews.length > 0 && (
             <Row
-              title={'Review ' + reviews.length + (reviews.length === 1 ? ' card' : ' cards')}
+              title={'Review ' + quantity(reviews.length, 'card')}
               onClick={() => open({ type: 'session', run: run('Review', reviews) })}
             />
           )}
@@ -353,8 +370,7 @@ function Month({ s }: { s: Profile }) {
               aria-label={
                 name +
                 ', ' +
-                Math.floor(sec / 60) +
-                ' minutes' +
+                spokenTime(sec) +
                 (status === 'done' ? ', goal met' : status === 'started' ? ', studied' : '')
               }
               className={status}
@@ -378,14 +394,27 @@ function Month({ s }: { s: Profile }) {
               })}
         </strong>
         <span>
-          {minutesLabel(day.seconds)} · {day.total} {day.total === 1 ? 'answer' : 'answers'} ·{' '}
-          {day.assessed?.total ? accuracy(day.assessed) : '—'}
+          {minutesLabel(day.seconds)} · {quantity(day.total, 'answer')}
+          {!!day.assessed?.total && <> · {fraction(day.assessed)} graded correct</>}
         </span>
       </div>
     </section>
   )
 }
 
+const fraction = (c: Count) => (c.total ? c.right + '/' + c.total : '—')
+function RoundCounts({ first, retries }: { first: Count; retries: Count }) {
+  return (
+    <div className="round-counts">
+      <span>
+        First attempts <b>{fraction(first)}</b>
+      </span>
+      <span>
+        Corrected on retry <b>{fraction(retries)}</b>
+      </span>
+    </div>
+  )
+}
 export function Progress() {
   const s = useProfile(),
     { open } = useNav(),
@@ -410,6 +439,13 @@ export function Progress() {
     (_, i) => s.days[offset(i - ((new Date().getDay() + 6) % 7))],
   ).filter((d) => d?.seconds >= s.goal * 60).length
   const assessed = sum(Object.values(s.assessed ?? {}))
+  const attempts = Object.values(s.attempts ?? {})
+  const first = sum(attempts.map((a) => a.first))
+  const retries = sum(attempts.map((a) => a.retries))
+  const older = {
+    total: assessed.total - first.total - retries.total,
+    right: assessed.right - first.right - retries.right,
+  }
   const confidence = Object.entries(s.confidence ?? {})
   const prior = totals.total - assessed.total - sum(Object.values(s.confidence ?? {})).total
   const weakest = Object.entries(s.assessed ?? {}).sort(
@@ -446,15 +482,33 @@ export function Progress() {
         {[
           [streak(s), 'Day streak'],
           [seen.size, 'Words studied'],
-          [accuracy(assessed), 'Graded accuracy'],
-          [minutesLabel(totals.seconds), 'Study time'],
-        ].map(([value, label]) => (
+          [
+            accuracy(assessed),
+            'Graded accuracy · includes retries',
+            assessed.total ? fraction(assessed) + ' correct' : undefined,
+          ],
+          [
+            totals.seconds > 0 && totals.seconds < 60 ? '<1 min' : minutesLabel(totals.seconds),
+            'Study time',
+          ],
+        ].map(([value, label, detail]) => (
           <div key={label} className="card">
-            <b>{value}</b>
+            <b>
+              {value === '<1 min' ? (
+                <>
+                  <span aria-hidden="true">{value}</span>
+                  <span className="sr-only">Less than a minute</span>
+                </>
+              ) : (
+                value
+              )}
+            </b>
             <small>{label}</small>
+            {detail && <small>{detail}</small>}
           </div>
         ))}
       </div>
+      {!!attempts.length && <RoundCounts first={first} retries={retries} />}
       <details className="metric-info">
         <summary>How progress is measured</summary>
         <p>
@@ -462,13 +516,25 @@ export function Progress() {
           include rated, tested and marked-known words. Writing is tracked separately.
         </p>
         <p>
-          Graded accuracy excludes flashcard and speaking self-ratings. Listening needs completed
-          playback. A dash means no graded answers yet.
+          Graded accuracy includes every graded response, including retries. Self-ratings are separate.
+          Listening requires completed playback. A dash means there are no answers in that group.
         </p>
+        <p>
+          First attempts are the initial answers in each round. Each attempt to correct a miss counts
+          once in the retry total, even if it takes several tries. Scheduled card reviews start a new
+          round.
+        </p>
+        {!!assessed.total && <p>All graded attempts · {fraction(assessed)} correct</p>}
+        {older.total > 0 && (
+          <p>
+            Earlier graded answers · {fraction(older)} correct. These count towards overall accuracy. The
+            first attempt and retry split is unavailable.
+          </p>
+        )}
         {prior > 0 && (
           <p>
-            {prior} earlier answers remain in your history. Older versions combined self-ratings with
-            graded answers.
+            Earlier mixed history · {quantity(prior, 'answer')}. Older versions combined self-ratings
+            with graded answers. These are excluded from graded accuracy.
           </p>
         )}
       </details>
@@ -545,13 +611,13 @@ export function Progress() {
             </p>
             {!!seen.size && (
               <p>
-                {seen.size - established} words in practice · {established} marked known or at a 7+ day
-                interval
+                {quantity(seen.size - established, 'word')} in practice · {established} marked known or
+                at a 7+ day interval
               </p>
             )}
             {cards.length > 0 && (
               <p>
-                {retained} / {cards.length} cards at a 7+ day interval
+                {retained} of {quantity(cards.length, 'card')} at a 7+ day interval
               </p>
             )}
             <button className="link" onClick={() => open({ type: 'level' })}>
@@ -591,9 +657,10 @@ export function Progress() {
                     </small>
                   </div>
                   <progress aria-label={name} max={c.total} value={c.right} />
+                  {s.attempts?.[name] && <RoundCounts {...s.attempts[name]} />}
                 </div>
               ))}
-              <small>Based on graded answers only.</small>
+              <small>Graded accuracy · includes retries</small>
             </div>
           )}
           {reminder && (

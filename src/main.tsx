@@ -58,7 +58,7 @@ const tabs = [
   ['Progress', Progress],
 ] as const
 function App() {
-  const { tab, screen, dialog, open, back, go, id } = useRoutes()
+  const { tab, screen, dialog, open, back, go, lessonExit, id } = useRoutes()
   const s = useProfile()
   const [offline, status] = useState('Preparing offline study…')
   const [notice, tell] = useState(''),
@@ -141,7 +141,7 @@ function App() {
     return () => media.removeEventListener('change', apply)
   }, [s.theme])
   return (
-    <Navigation.Provider value={{ open, back, go, offline }}>
+    <Navigation.Provider value={{ open, back, go, lessonExit, offline }}>
       {screen ? (
         <StudyPage.Provider value={true}>
           <Overlay key={id} page={screen} />

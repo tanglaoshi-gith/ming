@@ -1,8 +1,16 @@
 import data from './generated.json'
 import { createEmptyCard, fsrs, type Card, type Grade } from 'ts-fsrs'
 
-export type Word = { z: string; p: string; en: string; lesson?: number }
+export type Word = {
+  z: string
+  p: string
+  en: string
+  lesson?: number
+  story?: number
+  example?: { z: string; p: string; en: string }
+}
 export const { lessons, words, stories, dialogues, characters } = data
+export const groupings: Record<string, string> = Object.assign(Object.create(null), data.groupings)
 export const core = new Map<string, Word>(words.map((w) => [w.z, w]))
 export const lexicon: Record<string, Word> = data.lexicon
 export const examples: Record<string, { z: string; en: string; p: string }> = data.sentences
@@ -38,6 +46,10 @@ export type Task = {
   n?: number
   reverse?: boolean
   variation?: boolean
+  reading?: boolean
+  retry?: boolean
+  prompt?: RecallPrompt
+  story?: number
   format?: 'sentence' | 'characters'
 }
 export type Run = {
@@ -55,11 +67,14 @@ export type Run = {
   ratings?: Count
   previousAnswers?: Count
   original?: Count
+  originalRatings?: Count
   readingMode?: boolean
   drill?: string
   plan?: { reviews: number; newWords: number; exercises: number }
 }
 export type Count = { right: number; total: number }
+export type RecallPrompt = 'introduce' | 'classmate' | 'third'
+export type Attempts = { first: Count; retries: Count }
 export type Day = Count & { seconds: number; sessions: number; assessed?: Count }
 export type Profile = {
   version: 1
@@ -67,6 +82,7 @@ export type Profile = {
   weekGoal: number
   tones: boolean
   pinyin: boolean
+  alignPinyin?: boolean
   theme: 'light' | 'dark' | 'auto'
   placement: boolean
   start: number
@@ -83,6 +99,8 @@ export type Profile = {
   skills: Record<string, Count>
   daily?: Run
   assessed?: Record<string, Count>
+  attempts?: Record<string, Attempts>
+  introduction?: { next: 'classmate' | 'third' | 'done'; date: string }
   confidence?: Record<string, Count>
   size?: 'standard' | 'large' | 'largest'
   face?: 'serif' | 'sans'
@@ -125,14 +143,18 @@ export const today = (d = new Date()) =>
     String(d.getMonth() + 1).padStart(2, '0'),
     String(d.getDate()).padStart(2, '0'),
   ].join('-')
-export function offset(n: number) {
-  const d = new Date()
+export function offset(n: number, from = new Date()) {
+  const d = new Date(from)
   d.setDate(d.getDate() + n)
   return today(d)
 }
 export const emptyDay = (): Day => ({ seconds: 0, total: 0, right: 0, sessions: 0 })
-export const wordFor = (s: Profile, z: string): Word =>
-  core.get(z) ?? s.custom.find((w) => w.z === z) ?? lexicon[z] ?? { z, p: '', en: '' }
+export function wordFor(s: Profile, z: string, story?: number): Word {
+  const base = core.get(z) ?? s.custom.find((w) => w.z === z) ?? lexicon[z] ?? { z, p: '', en: '' }
+  if (story === undefined) return base
+  const senses = stories[story]?.senses as Record<string, Word> | undefined
+  return senses?.[z] ? { ...base, ...senses[z] } : base
+}
 export const toggle = <T>(a: T[], x: T) => (a.includes(x) ? a.filter((y) => y !== x) : [...a, x])
 export const add = <T>(a: T[], x: T) => (a.includes(x) ? a : [...a, x])
 export function shuffle<T>(arr: T[]) {
@@ -184,27 +206,34 @@ export const track = (t: Task) =>
       ? 'writing'
       : 'recognition'
 export const skill = (t: Task) =>
-  ({
-    listen: 'Listening',
-    dictate: 'Listening',
-    tones: 'Tones',
-    speak: 'Speaking',
-    write: 'Writing',
-    strokes: 'Stroke count',
-    order: 'Grammar',
-    correct: 'Grammar',
-    blank: 'Grammar',
-    read: 'Reading',
-    meaning: 'Vocabulary',
-    translate: 'Vocabulary',
-    flash: 'Vocabulary',
-    pinyin: 'Tones',
-  })[t.kind]
-export const taskId = (t: Task) => [t.kind, t.z, t.n ?? '', t.reverse ? 'r' : ''].join(':')
+  t.reading
+    ? 'Reading'
+    : t.prompt
+      ? 'Free recall'
+      : {
+          listen: 'Listening',
+          dictate: 'Listening',
+          tones: 'Tones',
+          speak: 'Speaking',
+          write: 'Writing',
+          strokes: 'Stroke count',
+          order: 'Grammar',
+          correct: 'Grammar',
+          blank: 'Grammar',
+          read: 'Reading',
+          meaning: 'Vocabulary',
+          translate: 'Vocabulary',
+          flash: 'Vocabulary',
+          pinyin: 'Tones',
+        }[t.kind]
+export const taskId = (t: Task) =>
+  [t.kind, t.z, t.n ?? '', t.reading ? 'reading' : t.reverse ? 'r' : ''].join(':')
 export const isAudio = (t: Task) => ['listen', 'dictate', 'tones'].includes(t.kind)
 export const asReading = (t: Task): Task => ({
-  kind: t.kind === 'dictate' ? 'pinyin' : 'meaning',
+  kind: 'meaning',
+  reading: true,
   z: t.z,
+  ...(t.retry ? { retry: true } : {}),
 })
 export const isRating = (t: Task) => t.kind === 'flash' || t.kind === 'speak'
 export const count = (previous: Count | undefined, ok: boolean): Count => ({
@@ -216,14 +245,17 @@ export const sum = (counts: Count[]) =>
     right: 0,
     total: 0,
   })
+export const quantity = (n: number, unit: string) => n + ' ' + unit + (n === 1 ? '' : 's')
+export const spokenTime = (seconds: number) =>
+  seconds > 0 && seconds < 60 ? 'Less than a minute' : quantity(Math.floor(seconds / 60), 'minute')
 export const minutesLabel = (seconds: number) =>
   seconds > 0 && seconds < 60 ? 'Under 1 min' : Math.floor(seconds / 60) + ' min'
 export const encountered = (s: Profile, z: string) =>
   s.known.includes(z) || !!s.cards['recognition:' + z] || !!s.cards['recall:' + z]
-export const lessonProgress = (s: Profile, n: number) =>
-  s.completed.includes(n)
-    ? 100
-    : Math.round((100 * lessons[n].ids.filter((z) => encountered(s, z)).length) / lessons[n].ids.length)
+export const lessonExposure = (s: Profile, n: number) => {
+  const ids = lessons[n].ids
+  return ids.filter((z) => encountered(s, z)).length + ' of ' + quantity(ids.length, 'word') + ' seen'
+}
 export const isNew = (s: Profile) =>
   !s.placement &&
   !s.start &&
@@ -274,6 +306,7 @@ export function score(
   placement = false,
   now = new Date(),
   heard = false,
+  retry = !!t.retry,
 ): Profile {
   // A device reporting a voice is insufficient. Only completed playback qualifies.
   if (isAudio(t) && !heard) return s
@@ -285,13 +318,14 @@ export function score(
   const mistakes = { ...s.mistakes },
     cards = { ...s.cards },
     key = track(t) + ':' + t.z
-  if (ok) delete mistakes[taskId(t)]
+  if (ok || t.prompt) delete mistakes[taskId(t)]
   else mistakes[taskId(t)] = t
   const card = !placement && scheduledCard(s, t, grade, now)
   if (card) cards[key] = card
   const rating = isRating(t)
-  const category =
-    t.kind === 'translate'
+  const category = t.reading
+    ? 'Reading'
+    : t.kind === 'translate'
       ? 'Recall'
       : t.kind === 'meaning'
         ? 'Recognition'
@@ -302,11 +336,20 @@ export function score(
             : name
   const bucket = rating ? 'confidence' : 'assessed'
   const results = { ...s[bucket], [category]: count(s[bucket]?.[category], ok) }
+  // Only new graded responses have a known round. Leave earlier totals untouched.
+  const rounds = s.attempts?.[category] ?? {
+    first: { total: 0, right: 0 },
+    retries: { total: 0, right: 0 },
+  }
+  const round = retry ? 'retries' : 'first'
+  const attempts = { ...s.attempts, [category]: { ...rounds, [round]: count(rounds[round], ok) } }
   return {
     ...s,
     mistakes,
     cards,
     [bucket]: results,
+    ...(!rating ? { attempts } : {}),
+    ...(t.prompt ? { introduction: scheduleIntroduction(s, t.prompt, ok, now) } : {}),
     skills: { ...s.skills, [name]: { total: stat.total + 1, right: stat.right + Number(ok) } },
     days: {
       ...s.days,
@@ -332,15 +375,61 @@ export function lessonPrompt(t: Task) {
   const lesson = lessons[t.n ?? 0]
   return t.variation ? { ...lesson, ...lesson.alternate } : lesson
 }
+export function validOrder(t: Task, answer: string) {
+  const prompt = lessonPrompt(t)
+  return answer === prompt.parts.join('') || (prompt.accepted as string[]).includes(answer)
+}
 export const grammarRun = (n: number) =>
   run(
     'Grammar practice',
     [lessonTask('blank', n), lessonTask('correct', n), lessonTask('order', n, true)],
     { sourceLesson: n },
   )
+export const recallPrompts = {
+  introduce: {
+    ...lessons[0].alternate,
+    cue: 'Introduce yourself using a name of your choice.',
+    tip: 'Use 我叫 followed by your own name.',
+  },
+  classmate: {
+    ...lessons[0],
+    cue: 'Ask a classmate for their name.',
+    tip: 'Address your classmate with 你.',
+  },
+  third: {
+    cue: 'A new boy joins your class. Ask a friend what his name is.',
+    z: '他叫什么名字？',
+    p: 'Tā jiào shénme míngzi?',
+    en: 'What’s his name?',
+    tip: 'Use 他 to ask about someone else.',
+  },
+} as const
+export function recallTask(prompt: RecallPrompt): Task {
+  return { kind: 'speak', n: 0, z: recallPrompts[prompt].z, prompt }
+}
+export function scheduleIntroduction(
+  s: Profile,
+  prompt: RecallPrompt = 'introduce',
+  ok = true,
+  now = new Date(),
+): Profile['introduction'] {
+  if (prompt === 'introduce') return s.introduction ?? { next: 'classmate', date: offset(1, now) }
+  if (s.introduction?.next !== prompt) return s.introduction
+  if (!ok) return { next: prompt, date: offset(1, now) }
+  return prompt === 'classmate'
+    ? { next: 'third', date: offset(3, now) }
+    : { next: 'done', date: today(now) }
+}
+export function gradedScore(r: Run): Count {
+  return {
+    total: r.tasks.length - (r.ratings?.total ?? 0) - (r.previousAnswers?.total ?? 0),
+    right: r.right - (r.ratings?.right ?? 0) - (r.previousAnswers?.right ?? 0),
+  }
+}
 export function missedRun(r: Run) {
   return run('Retry missed questions', r.missed ?? [], {
-    original: r.original ?? { total: r.tasks.length, right: r.right },
+    original: r.original ?? gradedScore(r),
+    originalRatings: r.original ? r.originalRatings : r.ratings,
     sourceLesson: r.sourceLesson ?? r.lesson,
   })
 }
@@ -356,7 +445,7 @@ export function lessonRun(s: Profile, n: number) {
         .map((z): Task => ({ kind: 'translate', z })),
       lessonTask('blank', n),
       lessonTask('order', n, true),
-      lessonTask('speak', n, true),
+      n === 0 ? recallTask('introduce') : lessonTask('speak', n, true),
     ],
     { lesson: n },
   )
@@ -397,9 +486,9 @@ export function dailyPlan(s: Profile, minutes = chosenTime(s)): Run {
     limit = Math.ceil(s.goal * 0.8)
   const review = [
     ...prior.slice(0, limit),
-    ...shuffle(Object.values(s.mistakes)).filter(
-      (t) => available(s, t.z) && !prior.slice(0, limit).some((p) => taskId(p) === taskId(t)),
-    ),
+    ...shuffle(Object.values(s.mistakes))
+      .map((t) => ({ ...t, retry: true }))
+      .filter((t) => available(s, t.z) && !prior.slice(0, limit).some((p) => taskId(p) === taskId(t))),
   ].slice(0, limit)
   const learning = lesson.ids.filter((z) => available(s, z) && !encountered(s, z))
   const base = [...new Set([...learning, ...shuffle(lesson.ids.filter((z) => available(s, z)))])]

@@ -9,6 +9,7 @@ import {
   examples,
   normalized,
   numbered,
+  quantity,
   run,
   toggle,
   wordFor,
@@ -87,7 +88,7 @@ function CSV({ list }: { list: Word[] }) {
     try {
       const a = parseCSV(await f.text(), getState().custom)
       save({ custom: [...getState().custom, ...a] })
-      notify(a.length + ' new words imported. Existing entries skipped.')
+      notify(quantity(a.length, 'new word') + ' imported. Existing entries skipped.')
     } catch (e) {
       notify((e as Error).message)
     }
@@ -393,7 +394,7 @@ export function WordDetail({ w: supplied }: { w: Word }) {
         <p>{ready ? 'No entry found. Try a dictionary search.' : 'Looking up word…'}</p>
       </Sheet>
     )
-  const example = examples[w.z]
+  const example = w.example ?? examples[w.z]
   const related = words.filter((x) => x.z !== w.z && [...w.z].some((c) => x.z.includes(c))).slice(0, 5)
   const suspended = s.suspended?.includes(w.z)
   const saved = s.saved.includes(w.z),
@@ -458,8 +459,8 @@ export function WordDetail({ w: supplied }: { w: Word }) {
             open({
               type: 'session',
               run: run('Quick review', [
-                { kind: 'flash', z: w.z },
-                { kind: 'flash', z: w.z, reverse: true },
+                { kind: 'flash', z: w.z, story: w.story },
+                { kind: 'flash', z: w.z, story: w.story, reverse: true },
               ]),
             })
           }}
@@ -645,11 +646,11 @@ export function Settings() {
     try {
       const next = restore(await f.text())
       const preview = [
-        next.completed.length + ' lessons completed',
-        Object.keys(next.cards).length + ' review cards',
-        next.saved.length + ' saved words',
-        Object.keys(next.days).length + ' study days',
-        'Daily goal · ' + next.goal + ' minutes',
+        quantity(next.completed.length, 'lesson') + ' completed',
+        quantity(Object.keys(next.cards).length, 'review card'),
+        quantity(next.saved.length, 'saved word'),
+        quantity(Object.keys(next.days).length, 'study day'),
+        'Daily goal · ' + quantity(next.goal, 'minute'),
       ].join('\n')
       if (
         confirm(
@@ -734,6 +735,14 @@ export function Settings() {
               onChange={() => save({ english: s.english === false })}
             />
           </label>
+          <label className="between">
+            Align lesson pinyin with characters
+            <input
+              type="checkbox"
+              checked={!!s.alignPinyin}
+              onChange={() => save({ alignPinyin: !s.alignPinyin })}
+            />
+          </label>
           {(['tones', 'pinyin'] as const).map((k) => (
             <label key={k} className="between">
               {k === 'tones' ? 'Tone colours' : 'Pinyin hints'}
@@ -772,6 +781,10 @@ export function Settings() {
           <h3>Storage</h3>
           <small role="status">{offline}</small>
         </div>
+        <small>
+          Build{' '}
+          {document.querySelector<HTMLMetaElement>('meta[name=ming-build]')?.content ?? 'development'}
+        </small>
         <p>
           Progress and recovery copies live on this device. Export before clearing website data or
           changing phones.

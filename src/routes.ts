@@ -9,6 +9,7 @@ import {
   lessonRun,
   lessons,
   placement,
+  recallTask,
   run,
   stories,
   wordFor,
@@ -25,6 +26,8 @@ type Entry = {
   dialog?: Page
   child: boolean
   id: string
+  lessonFrom?: string
+  parentLesson?: number
   scroll?: number
   focus?: number
   filters?: Record<string, unknown>
@@ -51,6 +54,7 @@ function pathFor(p: Page) {
     if (r.daily) return 'today/session'
     if (r.placement) return 'learn/placement'
     if (r.original) return 'practice/retry'
+    if (r.tasks.length === 1 && r.tasks[0].prompt) return 'learn/lesson/1/recall/' + r.tasks[0].prompt
     if (r.lesson !== undefined) return 'learn/lesson/' + (r.lesson + 1) + '/study'
     if (r.sourceLesson !== undefined) return 'learn/lesson/' + (r.sourceLesson + 1) + '/grammar'
     if (r.tasks.length === 1 && r.tasks[0].kind === 'read') return 'learn/story/' + (r.tasks[0].n! + 1)
@@ -68,6 +72,10 @@ function fromPath(path: string): Page | undefined {
   if (path === 'learn/placement') return session(placement())
   if (path === 'practice/review' && due(s).length) return session(run('Review', due(s)))
   if (path === 'practice/retry') return { type: 'mistakes' }
+  for (const prompt of ['introduce', 'classmate', 'third'] as const) {
+    if (path === 'learn/lesson/1/recall/' + prompt)
+      return session(run('Introductions', [recallTask(prompt)], { sourceLesson: 0 }))
+  }
   for (const [key, [slug, title]] of Object.entries(drillPaths)) {
     if (path === 'practice/' + slug) return session(drillRun(s, key, title))
   }
@@ -168,7 +176,7 @@ export function useRoutes() {
           : screen?.type === 'lesson'
             ? lessons[screen.n].title
             : screen?.type === 'session'
-              ? screen.run.title
+              ? (document.querySelector('.bar h1')?.textContent ?? screen.run.title)
               : screen?.type === 'dialogue'
                 ? dialogues[screen.n].title
                 : screen?.type === 'basics'
@@ -192,10 +200,42 @@ export function useRoutes() {
     history.pushState({ ming: next }, '', '#/' + next.path)
     show(next)
   }
-  const go = (t: Tab) => navigate(base(t))
+  // A retry occupies the finished exercise's history slot. Keep the lesson
+  // underneath it, with its own original scroll, focus and exit destination.
+  const finished = () => {
+    const active: Entry = history.state.ming
+    const page = active.screen
+    return !active.dialog && page?.type === 'session' && page.run.index >= page.run.tasks.length
+  }
+  const swap = (next: Entry) => {
+    replace(next)
+    show(next)
+  }
+  const go = (t: Tab) => (finished() ? swap : navigate)(base(t))
   const open = (p: Page) => {
-    const next = quick(p) ? { ...history.state.ming, dialog: p } : { ...base(tab), screen: p }
-    navigate({ ...next, child: true, path: pathFor(p) })
+    const next: Entry = quick(p) ? { ...history.state.ming, dialog: p } : { ...base(tab), screen: p }
+    next.path = pathFor(p)
+    next.child = true
+    if (finished() && !quick(p)) {
+      if (p.type === 'lesson' && entry.parentLesson === p.n) return history.back()
+      next.child = entry.child
+      if (p.type === 'session' && p.run.original) next.parentLesson = entry.parentLesson
+      if (p.type === 'lesson' && entry.parentLesson !== undefined)
+        next.lessonFrom = 'Lesson ' + (entry.parentLesson + 1)
+      return swap(next)
+    }
+    if (p.type === 'session' && screen?.type === 'lesson' && !dialog) next.parentLesson = screen.n
+    if (p.type === 'lesson') {
+      next.lessonFrom =
+        dialog?.type === 'word'
+          ? 'word'
+          : screen?.type === 'lesson'
+            ? 'Lesson ' + (screen.n + 1)
+            : screen?.type === 'basics'
+              ? 'essentials'
+              : tab
+    }
+    navigate(next)
   }
   const back = () => {
     if (entry.child) return history.back()
@@ -208,5 +248,6 @@ export function useRoutes() {
     replace(fallback)
     show(fallback)
   }
-  return { tab, screen, dialog, open, go, back, id: entry.id }
+  const lessonExit = entry.child ? 'Back to ' + (entry.lessonFrom ?? tab) : 'All lessons'
+  return { tab, screen, dialog, open, go, back, lessonExit, id: entry.id }
 }

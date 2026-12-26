@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { lessons, poolFor, run, score, shuffle, skill, stories, wordFor, words } from './model'
+import { lessons, poolFor, quantity, run, score, shuffle, skill, stories, wordFor, words } from './model'
 import { activity, getState, save, useProfile } from './store'
 import { Row, Sheet, Start, say, useNav, useVoice } from './ui'
 export function Mistakes() {
   const s = useProfile(),
     { open } = useNav(),
-    tasks = Object.values(s.mistakes)
+    tasks = Object.values(s.mistakes).map((t) => ({ ...t, retry: true }))
   return (
     <Sheet title="Mistake notebook">
       <div className="stack">
@@ -13,7 +13,7 @@ export function Mistakes() {
           <>
             <p>Correct answers leave this list.</p>
             <Start onClick={() => open({ type: 'session', run: run('Revisit mistakes', tasks) })}>
-              Review {tasks.length} {tasks.length === 1 ? 'mistake' : 'mistakes'}
+              Review {quantity(tasks.length, 'mistake')}
             </Start>
             {tasks.map((t, i) => (
               <Row
@@ -48,12 +48,20 @@ export function Match() {
     return a
   })
   const [right] = useState(() => shuffle(pairs)),
+    [attempted, remember] = useState<string[]>([]),
     [selected, pick] = useState(''),
     [done, finish] = useState<string[]>([]),
     [text, tell] = useState('Choose Chinese, then its English meaning.')
   function check(z: string) {
     const ok = selected === z
-    save(score(getState(), { kind: 'meaning', z: selected }, ok ? 3 : 1))
+    save(
+      score(
+        getState(),
+        { kind: 'meaning', z: selected, retry: attempted.includes(selected) },
+        ok ? 3 : 1,
+      ),
+    )
+    if (!attempted.includes(selected)) remember([...attempted, selected])
     if (ok) {
       finish([...done, z])
       if (done.length === 4) activity(0, true)

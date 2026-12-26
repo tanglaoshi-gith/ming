@@ -167,6 +167,26 @@ export function restore(raw: string): Profile {
     v.right <= v.total
   for (const group of [p.assessed, p.confidence])
     if (group !== undefined && (!record(group) || !Object.values(group).every(countOk))) fail()
+  if (p.attempts !== undefined) {
+    if (!record(p.attempts)) fail()
+    for (const key of Object.keys(p.attempts)) {
+      const split = p.attempts[key],
+        all = p.assessed?.[key]
+      if (!all || !countOk(split?.first) || !countOk(split?.retries)) fail()
+      const remaining = all.total - split.first.total - split.retries.total
+      const right = all.right - split.first.right - split.retries.right
+      if (right < 0 || right > remaining) fail()
+    }
+  }
+  if (
+    p.introduction !== undefined &&
+    (!record(p.introduction) ||
+      !['classmate', 'third', 'done'].includes(p.introduction.next) ||
+      typeof p.introduction.date !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(p.introduction.date) ||
+      !Number.isFinite(Date.parse(p.introduction.date)))
+  )
+    fail()
   for (const day of Object.values(p.days) as any[])
     if (day.assessed !== undefined && !countOk(day.assessed)) fail()
   for (const list of [p.suspended, p.recent]) if (list !== undefined && !strings(list)) fail()
@@ -189,12 +209,24 @@ export function restore(raw: string): Profile {
   if (p.face !== undefined && !['serif', 'sans'].includes(p.face)) fail()
   if (p.focus !== undefined && !['balanced', 'speaking', 'listening', 'vocabulary'].includes(p.focus))
     fail()
-  if ([p.slow, p.autoSpeak, p.english].some((x) => x !== undefined && typeof x !== 'boolean')) fail()
+  if (
+    [p.slow, p.autoSpeak, p.english, p.alignPinyin].some(
+      (x) => x !== undefined && typeof x !== 'boolean',
+    )
+  )
+    fail()
   const task = (t: any) =>
     t &&
     modes.includes(t.kind) &&
     typeof t.z === 'string' &&
-    [t.reverse, t.variation].every((x) => x === undefined || typeof x === 'boolean') &&
+    [t.reverse, t.variation, t.retry, t.reading].every(
+      (x) => x === undefined || typeof x === 'boolean',
+    ) &&
+    (!t.reading || t.kind === 'meaning') &&
+    (t.story === undefined ||
+      (t.kind === 'flash' && index(t.story, stories.length) && stories[t.story].tokens.includes(t.z))) &&
+    (t.prompt === undefined ||
+      (t.n === 0 && t.kind === 'speak' && ['introduce', 'classmate', 'third'].includes(t.prompt))) &&
     (t.format === undefined || ['sentence', 'characters'].includes(t.format)) &&
     (t.kind === 'read'
       ? index(t.n, stories.length)
@@ -226,6 +258,7 @@ export function restore(raw: string): Profile {
       (d.ratings?.total ?? 0) + (d.previousAnswers?.total ?? 0) > d.index ||
       (d.ratings?.right ?? 0) + (d.previousAnswers?.right ?? 0) > d.right ||
       (d.original !== undefined && !countOk(d.original)) ||
+      (d.originalRatings !== undefined && !countOk(d.originalRatings)) ||
       typeof d.title !== 'string')
   )
     fail()
