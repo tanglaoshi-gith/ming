@@ -18,6 +18,10 @@ Free iPhone Home Screen app for an English-speaking learner with some Mandarin. 
 
 **Session refinements** · 26 December 2026. Built on aaf348c. The new session flow preserves lesson destinations and original scores through multiple retries. The app still runs locally with the existing database and GitHub Pages setup.
 
+**Published**. [GitHub Pages run 52005649412](https://github.com/tanglaoshi-gith/ming/actions/runs/52005649412) deployed [2ffd464](https://github.com/tanglaoshi-gith/ming/commit/2ffd4642199ca7a9e1edf36df338e6fe6b943d63) to [Ming](https://tanglaoshi-gith.github.io/ming/). The live worker and Settings both report build 1fa9895a1b5497. Reopen an existing installation while online to receive the new copy. Keep the installation and its storage.
+
+**Upgrade test**. A temporary Chrome profile on cache 5d4551d92eac05 saved a word and note from Two cups, completed the story and answered one card. After the new worker took over, the profile resumed offline at the same character on question 2 of 31. One additional answer persisted through an offline reload at question 3 of 31. Earlier graded responses, the saved word and its note remained available offline.
+
 - Finished sessions reuse a single history entry for retries. Continue lesson returns to the original page and keeps its named exit, hints and scroll position. Ordinary browser navigation still works for words and lessons.
 - Profile v1 adds optional attempts, introduction and alignPinyin. Only new graded responses populate first and retry counts. Earlier graded totals and older mixed records remain separate. Day totals still include self-ratings. Reading replacements use reading scores, never listening scores.
 - The plan can switch remaining audio tasks to reading while preserving the original questions. A successful playback is needed to switch back. Settings reports the active page build ID. Compare it with the version in the published sw.js after reopening online.
@@ -29,6 +33,10 @@ Free iPhone Home Screen app for an English-speaking learner with some Mandarin. 
 **Offline and speech**. Closed the study tab, opened a fresh page offline and confirmed the same next character, lesson and dictionary lookup in local Chrome and mobile WebKit. A connected, silent synthetic stream recorded and replayed in Chrome. This Windows WebKit build lacks AudioContext and MediaRecorder. Microphone denial and an unavailable voice were tested separately. The [iPhone checklist](review.md) remains open for real-device playback, microphone, standalone and VoiceOver checks.
 
 **Review materials**. The [device and language review guide](review.md) includes a physical iPhone test log and learner observation tasks. The private working CSV in tmp.local/lesson-review.csv has 122 rows pending fluent review. Use node scripts/prepare.mjs --review for a fresh copy if no worksheet exists. No recordings have been added.
+
+**Local and live checks**. All 44 Playwright cases passed locally and all 44 passed again against the published site in desktop Chrome and mobile WebKit. Coverage includes opening Lesson 1 from Today, Learn and a pasted link, reloading the retry and returning to the named destination, no misses, two retries, both card directions and pinyin settings, denied microphone access, the three recall prompts, story card context and backup recovery. The 29 additional accepted word orders pass tile consistency checks. Local Chrome smoke samples at 1366, 390 and 844 pixels measured largest contentful paint between 0.25 and 0.92 seconds and layout shift below 0.001. Actual device and network speeds will vary.
+
+**Next checks**. Use [review.md](review.md) to record physical iPhone and VoiceOver results and observe a beginner the following day. Have a fluent editor check the worksheet before starting any optional recording pilot. Browser simulations cannot verify microphone quality or real learner recall.
 
 ## Previous guided release
 
